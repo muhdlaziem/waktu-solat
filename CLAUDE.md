@@ -123,7 +123,7 @@ datestart=2026-01-01&dateend=2026-12-31
 Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description.
 
 Gotchas:
-- Malay month abbreviations in `date`: Jan, Feb, Mac, Apr, Mei, Jun, Jul, Ogo, Sep, Okt, Nov, Dis. Explicit map; never `new Date(str)`.
+- Malay month abbreviations in `date`: Jan, Feb, Mac, Apr, Mei, Jun, Jul, Ogos, Sep, Okt, Nov, Dis (August is four letters, verified in real data). Explicit map; never `new Date(str)`.
 - `bearing` is HTML-entity encoded → decode.
 - `status` other than `"OK!"` or `"NO_RECORD!"` → failure.
 - Be polite: sequential requests, ~1–2s delay between zones, retry with backoff (3 attempts), descriptive User-Agent with repo URL.
