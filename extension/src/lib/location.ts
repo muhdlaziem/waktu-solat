@@ -14,6 +14,8 @@ import type {Position} from '../shared/schema.ts';
 
 /** GeoClue lets this desktop ID locate without asking (see /etc/geoclue/geoclue.conf). */
 const DESKTOP_ID = 'org.gnome.Shell';
+/** Wi-Fi positioning; CITY is GeoIP only, about 25 km, which spans several Klang Valley zones. */
+const ACCURACY = Geoclue.AccuracyLevel.STREET;
 const TIMEOUT_SECONDS = 15;
 const DETECT_INTERVAL_SECONDS = 24 * 60 * 60;
 /** `last-detected` after a failed detection, so that setting it to 0 always signals a change. */
@@ -21,18 +23,13 @@ const DETECTION_FAILED = -1;
 
 function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
     return new Promise((resolve, reject) => {
-        Geoclue.Simple.new(
-            DESKTOP_ID,
-            Geoclue.AccuracyLevel.CITY,
-            cancellable,
-            (_object, result) => {
-                try {
-                    resolve(Geoclue.Simple.new_finish(result));
-                } catch (error) {
-                    reject(error);
-                }
+        Geoclue.Simple.new(DESKTOP_ID, ACCURACY, cancellable, (_object, result) => {
+            try {
+                resolve(Geoclue.Simple.new_finish(result));
+            } catch (error) {
+                reject(error);
             }
-        );
+        });
     });
 }
 

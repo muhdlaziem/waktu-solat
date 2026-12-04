@@ -226,7 +226,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 
 ### Location: GeoClue
 
-- `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `CITY`.
+- `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `STREET`. CITY is GeoIP only (±25 km), too rough for district-sized zones. At STREET GeoClue looks up nearby Wi-Fi access points with its configured service (BeaconDB by default, set in `/etc/geoclue/geoclue.conf`); the extension itself sends the location nowhere. Where that service has no coverage the answer is still GeoIP, which the accuracy check rejects.
 - Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
 - One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and last detection > 24h, on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
 - Any failure (missing, denied, 15s timeout, too imprecise) → keep existing zone, log once.
