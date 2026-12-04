@@ -46,6 +46,7 @@ extension/
       scheduler.ts     # timers, refetch triggers (uses shared/prayer.ts)
       notifier.ts      # MessageTray source + prayer notifications
       location.ts      # GeoClue one-shot
+      labels.ts        # translated prayer names, Hijri month names
     prefs/             # prefs process only (Gtk, Adw; never St/Clutter/Meta/Shell)
       generalPage.ts
       zonePage.ts
@@ -54,6 +55,7 @@ extension/
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
       http.ts          # Soup 3 JSON request helper
       cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
+      clock.ts         # current time in Malaysia (fixed UTC+8)
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
       schema.ts        # types for the v1 data contract
@@ -181,7 +183,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 - Imports use `.ts` extensions in TS source (`import { x } from './lib/zones.ts'`) with `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`: Node's type stripping needs the real file name, and tsc rewrites them to `.js` in output.
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
 - Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources).
-- GObject subclasses: use `GObject.registerClass({ GTypeName: ... }, class extends ...)` as in plain GJS. No decorator libraries.
+- GObject subclasses: register in a static block, `class X extends Y { static { GObject.registerClass({GTypeName: ...}, this); } }`, as gnome-shell-extensions 51 does. The wrapping form `GObject.registerClass({...}, class extends ...)` types the constructor from the parent's `_init`, so custom constructor arguments fail to typecheck. No decorator libraries.
 - `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --schema=... --podir=...`; verify zip contents.
 
 ### Pipeline
@@ -240,9 +242,10 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 ### Scheduler
 
 - Countdown has minute precision (`h:mm`). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
-- Build times as `GLib.DateTime` in `Asia/Kuala_Lumpur`, not system TZ.
+- Build times as `GLib.DateTime` in Malaysia time, not system TZ: `common/clock.ts` uses a fixed UTC+8 offset (Malaysia has had no DST since 1982).
 - Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
+- The same entries are listed, counted down to and notified: fajr, syuruk, dhuhr, asr, maghrib, isha, plus imsak and dhuha when their settings are on.
 
 ### Idioms and EGO compliance (mandatory)
 
@@ -319,6 +322,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 
 - `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem` → `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
+- Scripted check without touching the real session: point `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at scratch dirs (symlink the dist into `$XDG_DATA_HOME/gnome-shell/extensions/`), then `dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display <name> --virtual-monitor 1280x800`. A throwaway helper extension that sets `global.context.unsafe_mode = true` allows `org.gnome.Shell.Eval` and `org.gnome.Shell.Screenshot` over that private bus. Never enable unsafe mode in a real session.
 - Logs: `journalctl -f -o cat /usr/bin/gnome-shell`. Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem`.
 - Pure logic lives in `extension/src/shared/` → `node --test tests/`. Anything touching GJS APIs stays outside shared/.
 
