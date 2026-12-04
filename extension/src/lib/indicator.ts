@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+import {formatCountdown} from '../shared/prayer.ts';
+import type {UpcomingPrayer} from '../shared/prayer.ts';
+import {PRAYERS} from '../shared/schema.ts';
+import type {Prayer, PrayerDay} from '../shared/schema.ts';
+import {formatHijri, prayerName} from './labels.ts';
+
+export type PanelFormat = 'name-countdown' | 'name-time' | 'countdown';
+
+export interface IndicatorState {
+    zone: string;
+    today: PrayerDay | null;
+    /** Today's prayers to list, in order. */
+    prayers: Prayer[];
+    next: UpcomingPrayer | null;
+    bearing: string | null;
+    /** A problem to explain in the menu, such as no data for the zone this year. */
+    status: string | null;
+    format: PanelFormat;
+}
+
+interface PrayerRow {
+    item: PopupMenu.PopupBaseMenuItem;
+    time: St.Label;
+}
+
+function panelText(next: UpcomingPrayer, format: PanelFormat): string {
+    const countdown = formatCountdown(next.minutesUntil);
+    if (format === 'countdown') return countdown;
+    if (format === 'name-time') return `${prayerName(next.prayer)} ${next.time}`;
+    /* Translators: prayer name and time left, e.g. "Asr in 1:23" */
+    return _('%s in %s').format(prayerName(next.prayer), countdown);
+}
+
+function formatDate(isoDate: string): string {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    /* Translators: menu date, see https://docs.gtk.org/glib/method.DateTime.format.html */
+    return GLib.DateTime.new_utc(year, month, day, 0, 0, 0).format(_('%A, %-d %B %Y')) ?? isoDate;
+}
+
+function addTextItem(menu: PopupMenu.PopupMenu): PopupMenu.PopupMenuItem {
+    const item = new PopupMenu.PopupMenuItem('', {reactive: false});
+    menu.addMenuItem(item);
+    return item;
+}
+
+function setText(item: PopupMenu.PopupMenuItem, text: string | null): void {
+    item.visible = text !== null;
+    item.label.text = text ?? '';
+}
+
+function addPrayerRow(menu: PopupMenu.PopupMenu, prayer: Prayer): PrayerRow {
+    const item = new PopupMenu.PopupBaseMenuItem({
+        reactive: false,
+        style_class: 'waktu-solat-prayer',
+    });
+    item.add_child(new St.Label({text: prayerName(prayer), x_expand: true}));
+    const time = new St.Label();
+    item.add_child(time);
+    menu.addMenuItem(item);
+    return {item, time};
+}
+
+/** The top-bar button: the next prayer in the panel, today's times in the menu. */
+export class Indicator extends PanelMenu.Button {
+    static {
+        GObject.registerClass({GTypeName: 'WaktuSolatIndicator'}, this);
+    }
+
+    _label: St.Label;
+    _zoneItem: PopupMenu.PopupMenuItem;
+    _dateItem: PopupMenu.PopupMenuItem;
+    _hijriItem: PopupMenu.PopupMenuItem;
+    _statusItem: PopupMenu.PopupMenuItem;
+    _rows: Map<Prayer, PrayerRow>;
+    _bearingItem: PopupMenu.PopupMenuItem;
+
+    constructor(openPreferences: () => void) {
+        super(0.5, _('Prayer Times'));
+
+        this._label = new St.Label({text: '—', y_align: Clutter.ActorAlign.CENTER});
+        this.add_child(this._label);
+
+        const menu = this.menu as PopupMenu.PopupMenu;
+        this._zoneItem = addTextItem(menu);
+        this._dateItem = addTextItem(menu);
+        this._hijriItem = addTextItem(menu);
+        this._statusItem = addTextItem(menu);
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this._rows = new Map(PRAYERS.map(prayer => [prayer, addPrayerRow(menu, prayer)]));
+        this._bearingItem = addTextItem(menu);
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addAction(_('Settings'), openPreferences);
+    }
+
+    update(state: IndicatorState): void {
+        const {today, next} = state;
+        this._label.text = next ? panelText(next, state.format) : '—';
+
+        setText(this._zoneItem, _('Zone %s').format(state.zone));
+        setText(this._dateItem, today && formatDate(today.date));
+        setText(this._hijriItem, today && formatHijri(today.hijri));
+        setText(this._statusItem, state.status);
+        setText(this._bearingItem, state.bearing && _('Qibla %s').format(state.bearing));
+
+        for (const [prayer, row] of this._rows) {
+            row.item.visible = today !== null && state.prayers.includes(prayer);
+            row.time.text = today?.[prayer] ?? '';
+            const isNext = next?.prayer === prayer && next.date === today?.date;
+            row.item.setOrnament(isNext ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
+        }
+    }
+}
