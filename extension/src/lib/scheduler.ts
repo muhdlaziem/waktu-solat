@@ -12,7 +12,7 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, toMytNow} from '../common/clock.ts';
 import type {DataSource} from '../common/source.ts';
 import type {ZoneData} from '../common/zones.ts';
-import {nextPrayer, prayersOfDay} from '../shared/prayer.ts';
+import {menuDay, nextPrayer, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow, PanelFormat} from '../shared/prayer.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
 import {PRAYERS} from '../shared/schema.ts';
@@ -203,12 +203,13 @@ export class Scheduler {
     _render(myt: MytNow): void {
         const days = this._days();
         const shown = this._shownPrayers();
-        const today = days.find(day => day.date === myt.date) ?? null;
+        const next = nextPrayer(days, myt, shown);
+        const listed = menuDay(days, myt, next);
         this._indicator.update({
             zone: this._zoneLabel(),
-            today,
-            prayers: today ? prayersOfDay(today, shown) : [],
-            next: nextPrayer(days, myt, shown),
+            listed,
+            prayers: listed ? prayersOfDay(listed.day, shown) : [],
+            next,
             bearing: this._zoneYears[0]?.bearing ?? null,
             status: this._status,
             format: this._settings.get_string('panel-format') as PanelFormat,

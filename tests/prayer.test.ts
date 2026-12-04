@@ -8,6 +8,7 @@ import {
     addDays,
     dueNotifications,
     formatCountdown,
+    menuDay,
     minutesOf,
     nextPrayer,
     prayersOfDay,
@@ -104,4 +105,38 @@ test('where imsak equals fajr (Perlis), only fajr is shown', () => {
 
     const next = nextPrayer([perlisDay], {date: '2026-12-04', minutes: 5 * 60}, PRAYERS);
     assert.equal(next?.prayer, 'fajr');
+});
+
+test('menuDay lists today, dims passed prayers and turns the Hijri date at Maghrib', () => {
+    const at = (date: string, time: string) => {
+        const now = {date, minutes: minutesOf(time)};
+        return menuDay(days2026, now, nextPrayer(days2026, now, withoutImsakDhuha));
+    };
+
+    const afternoon = at('2026-12-03', '15:05');
+    assert.equal(afternoon?.day.date, '2026-12-03');
+    assert.equal(afternoon?.isTomorrow, false);
+    assert.deepEqual(afternoon?.passed, ['imsak', 'fajr', 'syuruk', 'dhuha', 'dhuhr']);
+    assert.equal(afternoon?.hijri, '1448-06-23');
+
+    const evening = at('2026-12-03', '19:30');
+    assert.equal(evening?.day.date, '2026-12-03');
+    assert.equal(evening?.passed.includes('maghrib'), true);
+    assert.equal(evening?.passed.includes('isha'), false);
+    assert.equal(evening?.hijri, '1448-06-24');
+
+    const night = at('2026-12-03', '21:00');
+    assert.equal(night?.day.date, '2026-12-04');
+    assert.equal(night?.isTomorrow, true);
+    assert.deepEqual(night?.passed, []);
+    assert.equal(night?.hijri, '1448-06-24');
+});
+
+test('menuDay keeps today and its Hijri date when tomorrow is not loaded', () => {
+    const now = {date: '2026-12-31', minutes: minutesOf('23:00')};
+    const listed = menuDay(days2026, now, nextPrayer(days2026, now, PRAYERS));
+    assert.equal(listed?.day.date, '2026-12-31');
+    assert.equal(listed?.isTomorrow, false);
+    assert.equal(listed?.hijri, listed?.day.hijri);
+    assert.equal(menuDay([], now, null), null);
 });

@@ -3,6 +3,7 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 
+import {PRAYERS} from './schema.ts';
 import type {Prayer, PrayerDay} from './schema.ts';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -95,4 +96,34 @@ export function nextPrayer(
 
     const minutesUntil = MINUTES_PER_DAY - now.minutes + minutesOf(tomorrow[prayer]);
     return {prayer, date: tomorrowDate, time: tomorrow[prayer], minutesUntil};
+}
+
+export interface MenuDay {
+    /** The day the menu lists: today, or tomorrow once today's last shown prayer has passed. */
+    day: PrayerDay;
+    isTomorrow: boolean;
+    /** The prayers of `day` whose time has come. */
+    passed: Prayer[];
+    /** The Hijri date, which turns at Maghrib: the Islamic day starts at sunset. */
+    hijri: string;
+}
+
+/** What the menu shows at `now`, given the `next` prayer; null when that day is not in `days`. */
+export function menuDay(
+    days: readonly PrayerDay[],
+    now: MytNow,
+    next: UpcomingPrayer | null
+): MenuDay | null {
+    const today = days.find(day => day.date === now.date);
+    const tomorrow = days.find(day => day.date === addDays(now.date, 1));
+    const isTomorrow = next !== null && next.date !== now.date;
+    const day = isTomorrow ? tomorrow : today;
+    if (!day) return null;
+
+    const passed = isTomorrow
+        ? []
+        : PRAYERS.filter(prayer => minutesOf(day[prayer]) <= now.minutes);
+    const afterMaghrib = today !== undefined && now.minutes >= minutesOf(today.maghrib);
+    const hijri = (afterMaghrib && tomorrow ? tomorrow : day).hijri;
+    return {day, isTomorrow, passed, hijri};
 }

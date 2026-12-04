@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 
-/* Prayer times are information, not actions: keep them at full contrast. */
-.waktu-solat-prayer:insensitive {
+/* Prayer times are information, not actions: keep those to come at full contrast. Passed ones
+   keep the theme's dimmed look. */
+.waktu-solat-upcoming:insensitive {
     color: inherit;
 }
 
