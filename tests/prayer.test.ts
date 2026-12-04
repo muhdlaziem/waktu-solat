@@ -7,6 +7,7 @@ import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
+    isFriday,
     isRamadan,
     menuDay,
     minutesOf,
@@ -110,6 +111,12 @@ test('imsak is shown during Ramadan, except where it equals fajr', () => {
 
     assert.equal(isRamadan('1447-09-30'), true);
     assert.equal(isRamadan('1447-10-01'), false);
+});
+
+test('isFriday', () => {
+    assert.equal(isFriday('2026-12-04'), true);
+    assert.equal(isFriday('2026-12-05'), false);
+    assert.equal(isFriday('2027-01-01'), true);
 });
 
 test('menuDay lists today, dims passed prayers and turns the Hijri date at Maghrib', () => {

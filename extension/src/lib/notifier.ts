@@ -51,7 +51,7 @@ export class Notifier {
                 const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
                 body = `${inMinutes.format(minutesBefore)} · ${body}`;
             }
-            this._show(`${prayerName(prayer)} ${day[prayer]}`, body);
+            this._show(`${prayerName(prayer, day.date)} ${day[prayer]}`, body);
         }
     }
 
