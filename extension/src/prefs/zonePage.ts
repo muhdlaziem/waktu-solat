@@ -11,6 +11,7 @@ import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {isCancelled} from '../common/cache.ts';
+import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
@@ -21,6 +22,7 @@ export class ZonePage extends Adw.PreferencesPage {
     }
 
     _settings: Gio.Settings;
+    _logger: Logger;
     _settingsHandlerIds: number[];
     _detectRow: Adw.ActionRow;
     _zoneGroup: Adw.PreferencesGroup;
@@ -28,9 +30,10 @@ export class ZonePage extends Adw.PreferencesPage {
     _codes: string[] = [];
     _cancellable = new Gio.Cancellable();
 
-    constructor(settings: Gio.Settings, zoneData: ZoneData) {
+    constructor(settings: Gio.Settings, zoneData: ZoneData, logger: Logger) {
         super({title: _('Zone'), icon_name: 'mark-location-symbolic'});
         this._settings = settings;
+        this._logger = logger;
 
         const locationGroup = new Adw.PreferencesGroup({title: _('Location')});
         this.add(locationGroup);
@@ -114,7 +117,7 @@ export class ZonePage extends Adw.PreferencesPage {
         try {
             zones = await zoneData.getZoneList(malaysiaNow().get_year(), this._cancellable);
         } catch (error) {
-            if (!isCancelled(error)) console.error(`Could not load the zone list: ${error}`);
+            if (!isCancelled(error)) this._logger.error(`Could not load the zone list: ${error}`);
             return;
         }
 
