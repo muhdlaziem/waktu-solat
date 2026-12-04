@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
+import Gio from 'gi://Gio';
+
+import {findZone, indexZones} from '../shared/pip.ts';
+import type {Position, ZoneCollection, ZoneInfo, ZoneProperties} from '../shared/schema.ts';
+import {readJsonFile} from './cache.ts';
+import type {DataSource, YearFileName} from './source.ts';
+
+/**
+ * The zone list and polygons for a year, from the data source or, failing that, the copy
+ * bundled with the extension (the latest year when it was built).
+ */
+export class ZoneData {
+    _source: DataSource;
+    _bundledDir: Gio.File;
+    _cancellable: Gio.Cancellable;
+
+    constructor(source: DataSource, extensionDir: Gio.File) {
+        this._source = source;
+        this._bundledDir = extensionDir.get_child('data');
+        this._cancellable = new Gio.Cancellable();
+    }
+
+    destroy(): void {
+        this._cancellable.cancel();
+    }
+
+    getZoneList(year: number): Promise<ZoneInfo[]> {
+        return this._load<ZoneInfo[]>(year, 'zones.json');
+    }
+
+    /** The zone at `point`, or null when no zone contains it or lies within 20 km. */
+    async locate(year: number, point: Position): Promise<ZoneProperties | null> {
+        const zones = await this._load<ZoneCollection>(year, 'zones.geojson');
+        return findZone(indexZones(zones), point);
+    }
+
+    async _load<T>(year: number, name: YearFileName): Promise<T> {
+        const fetched = await this._source.getYearFile<T>(year, name);
+        if (fetched !== null) return fetched;
+        return readJsonFile<T>(this._bundledDir.get_child(name), this._cancellable);
+    }
+}
