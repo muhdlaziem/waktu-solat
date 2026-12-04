@@ -1,0 +1,16 @@
+{
+  "2027": {
+    "districts": {
+      "Selangor|Gombak": null,
+      "Selangor|Klang": null,
+      "Selangor|Kuala Langat": null,
+      "Selangor|Kuala Selangor": null,
+      "Selangor|Petaling": null,
+      "Selangor|Sabak Bernam": null,
+      "Selangor|Sepang": null,
+      "Selangor|Ulu Langat": null,
+      "Selangor|Ulu Selangor": null
+    },
+    "retired": ["SGR01", "SGR02", "SGR03"]
+  }
+}

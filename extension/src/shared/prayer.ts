@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
+import type {Prayer, PrayerDay} from './schema.ts';
+
+const MINUTES_PER_DAY = 24 * 60;
+
+/** The current moment in Malaysia time: ISO calendar date and minutes since midnight. */
+export interface MytNow {
+    date: string;
+    minutes: number;
+}
+
+export interface UpcomingPrayer {
+    prayer: Prayer;
+    date: string;
+    time: string;
+    minutesUntil: number;
+}
+
+export function minutesOf(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+export function addDays(isoDate: string, count: number): string {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
+}
+
+/**
+ * Finds the first of `prayers` (in day order) after `now`, looking into the next day
+ * once today's are over. Returns null when the next day's times are not in `days`.
+ */
+export function nextPrayer(
+    days: readonly PrayerDay[],
+    now: MytNow,
+    prayers: readonly Prayer[]
+): UpcomingPrayer | null {
+    const today = days.find(day => day.date === now.date);
+    if (today) {
+        for (const prayer of prayers) {
+            const minutesUntil = minutesOf(today[prayer]) - now.minutes;
+            if (minutesUntil > 0)
+                return {prayer, date: now.date, time: today[prayer], minutesUntil};
+        }
+    }
+
+    const tomorrowDate = addDays(now.date, 1);
+    const tomorrow = days.find(day => day.date === tomorrowDate);
+    if (!tomorrow || prayers.length === 0) return null;
+
+    const prayer = prayers[0];
+    const minutesUntil = MINUTES_PER_DAY - now.minutes + minutesOf(tomorrow[prayer]);
+    return {prayer, date: tomorrowDate, time: tomorrow[prayer], minutesUntil};
+}

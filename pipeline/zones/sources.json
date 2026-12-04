@@ -1,0 +1,12 @@
+{
+  "districts": {
+    "url": "https://raw.githubusercontent.com/dosm-malaysia/data-open/b057365ccbf26cbe3db1c043668f6a0efe811cb2/datasets/geodata/administrative_2_district.geojson",
+    "sha256": "3edb1022b2de371bba6b7afb9802b6fc6d747c86dbcc40abf2374a9134f3c561",
+    "attribution": "Department of Statistics Malaysia (DOSM), Open Data Licence"
+  },
+  "mukims": {
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MYS/ADM3/geoBoundaries-MYS-ADM3_simplified.geojson",
+    "sha256": "1d5eb4de1e144d6f5b0112750bcc27e7ad0407a53fb21140575e7718c20f5151",
+    "attribution": "geoBoundaries (CC BY 4.0)"
+  }
+}

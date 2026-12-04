@@ -1,0 +1,33 @@
+{
+  "name": "waktu-solat",
+  "private": true,
+  "type": "module",
+  "license": "GPL-2.0-or-later",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p extension && tsc -p pipeline",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "lint": "eslint .",
+    "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
+    "pipeline": "node pipeline/fetch.ts",
+    "zones": "node pipeline/build-zones.ts",
+    "validate": "node pipeline/validate.ts",
+    "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\""
+  },
+  "devDependencies": {
+    "@girs/geoclue-2.0": "^5.6.0",
+    "@girs/gjs": "^5.6.0",
+    "@girs/gnome-shell": "^51.0.1",
+    "@girs/soup-3.0": "^5.6.0",
+    "@types/node": "^26.6.11",
+    "eslint": "^9.39.5",
+    "eslint-config-gnome": "git+https://gitlab.gnome.org/World/javascript/eslint-config-gnome.git#c479d059e8d9ea99c3b53c2ea43abf7fdb05eb51",
+    "eslint-config-prettier": "^10.1.9",
+    "mapshaper": "^0.8.17",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
