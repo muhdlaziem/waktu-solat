@@ -5,7 +5,7 @@ Panel indicator showing Malaysian prayer times (JAKIM e-solat): next prayer + co
 Two components in one repo:
 
 1. **Data pipeline** (`pipeline/` + GitHub Action): fetches all zones from e-solat on a schedule, normalizes, publishes static JSON + zone GeoJSON to GitHub Pages. No server.
-2. **Extension** (`extension/`): reads from Pages, caches locally, falls back to e-solat direct, then to bundled data.
+2. **Extension** (`extension/`): reads from Pages, caches locally, falls back to e-solat direct, then to stale cache. Bundled data covers only the zone list and polygons, never prayer times.
 
 Language: **TypeScript everywhere**. Extension compiled with plain `tsc` (no bundler) to readable ESM JS; pipeline runs on Node with native type stripping. See "TypeScript" below.
 
@@ -15,52 +15,67 @@ Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Selangor 2027) 
 
 ```
 .github/workflows/publish-data.yml   # cron + workflow_dispatch → build → deploy Pages
-shared/                # pure TS, no Node or GJS APIs; imported by both sides
-  schema.ts            # types for the v1 data contract
-  normalize.ts         # raw e-solat → v1 schema (Malay months, entity decode, validation)
-  pip.ts               # point-in-polygon
-  prayer.ts            # next-prayer computation from a day list + "now"
-  *.test.ts            # node --test
 pipeline/
-  fetch.ts             # fetch all zones from e-solat
+  esolat.ts            # Node client: zone-list scrape, duration POST, month GET (bearing)
+  fetch.ts             # fetch all zones (or --zone/--year) → site/
+  build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
-  build-geojson.sh     # mapshaper pipeline for zones.geojson
-  zones-overrides.json # manual jakim_code remaps per district (e.g. Selangor 2027)
+  tsconfig.json        # typecheck only: Node types, includes extension/src/shared
+  README.md            # data sources, licences, how to update zones
+  zones/               # our zone data, hand-maintained (see "Zones GeoJSON")
+    sources.json       # pinned upstream URLs + sha256
+    districts.json     # "STATE|District" → jakim_code (base mapping)
+    overrides.json     # per-year changes, e.g. Selangor 2027; null = pending
+    splits.json        # zones that cut a district (mukims, islands)
+    special.json       # special zones (summits, hill resorts) as centre + radius
+    esolat-zones.json  # snapshot of e-solat's zone list, for drift detection
 site/                  # Pages build output (gitignored)
+tests/                 # node --test over extension/src/shared and pipeline
+  fixtures/            # real e-solat responses, trimmed
 extension/
-  src/                 # TS sources, organized by the process they run in
+  src/                 # TS sources, organized by the process they run in; compiles 1:1 into dist/
     extension.ts       # small entry point: enable() builds components, disable() destroys them
     prefs.ts           # small entry point: ExtensionPreferences, builds pages from prefs/
     lib/               # Shell process only (may use St, Clutter, Main, PanelMenu, MessageTray)
       indicator.ts     # PanelMenu.Button subclass
-      scheduler.ts     # timers, notifications (uses shared/prayer.ts)
+      scheduler.ts     # timers, refetch triggers (uses shared/prayer.ts)
+      notifier.ts      # MessageTray source + prayer notifications
       location.ts      # GeoClue one-shot
     prefs/             # prefs process only (Gtk, Adw; never St/Clutter/Meta/Shell)
       generalPage.ts
       zonePage.ts
     common/            # used by BOTH processes: Gio/GLib/Soup only, never St/Clutter/Gtk/Gdk/Adw
-      source.ts        # fetch chain: Pages → e-solat direct → cache; Soup 3 async
+      source.ts        # fetch chain: cache → Pages → e-solat direct → stale cache; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
-      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<zone>-<yyyy>.json
-      zones.ts         # load GeoJSON (uses shared/pip.ts), zone list
+      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
+      zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
+    shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
+      schema.ts        # types for the v1 data contract
+      normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
+      pip.ts           # point-in-polygon
+      prayer.ts        # next-prayer computation from a day list + "now"
   static/              # copied as-is into dist/
     metadata.json
     stylesheet.css
     schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml
-    data/zones.geojson # bundled fallback (synced from pipeline output)
+    data/zones.json    # bundled fallback, latest year (synced from pipeline output)
+    data/zones.geojson # bundled fallback, latest year (synced from pipeline output)
   ambient.d.ts
   tsconfig.json
+po/                    # ms.po; compiled into locale/ by gnome-extensions pack
 dist/waktu-solat@muhdlaziem/  # build output = what gets installed / packed (gitignored)
-package.json           # scripts: build, build:ext, test, pipeline, pack, install-ext
+package.json           # scripts: typecheck, test, lint, build, build:ext, pipeline, zones, validate, pack, install-ext, sync-data, pot
 ```
+
+`shared/` lives inside `extension/src/` because tsc keeps relative import paths as written: a top-level `shared/` could not compile to `dist/shared/` with `extension.js` at the dist root.
 
 ## Published data contract (Pages)
 
 Base: `https://muhdlaziem.github.io/waktu-solat/v1/` (repo: https://github.com/muhdlaziem/waktu-solat)
 
-- `v1/meta.json` — `{ "generatedAt": ISO, "years": [2026, 2027], "zonesVersion": "<sha or date>", "source": "e-solat.gov.my" }`
-- `v1/zones.json` — `[{ "code": "WLY01", "state": "WLY", "stateName": "Wilayah Persekutuan", "districts": ["Kuala Lumpur", "Putrajaya"] }]`
-- `v1/zones.geojson` — simplified district polygons, `properties: { name, state, jakim_code }`
+- `v1/meta.json` — `{ "generatedAt": ISO, "years": [2026, 2027], "zonesVersion": "<git sha>", "source": "e-solat.gov.my", "attribution": ["..."] }`
+- `v1/{year}/zones.json` — zones that have data that year: `[{ "code": "WLY01", "state": "WLY", "stateName": "Wilayah Persekutuan", "districts": ["Kuala Lumpur", "Putrajaya"] }]`
+- `v1/{year}/zones.geojson` — simplified polygons, `properties: { name, state, jakim_code }`. `jakim_code` is `null` only for districts that year's overrides mark as pending (e.g. Selangor 2027 before JAKIM publishes the codes).
 - `v1/{year}/{zone}.json`:
   ```json
   {
@@ -73,9 +88,9 @@ Base: `https://muhdlaziem.github.io/waktu-solat/v1/` (repo: https://github.com/m
     ]
   }
   ```
-  ISO dates, `HH:MM` local MYT. One file per zone per year. `v1` is frozen once released; breaking changes go to `v2`.
+  ISO dates, `HH:MM` local MYT. One file per zone per year. Zones are per year because JAKIM changes them between years (Selangor: 3 zones in 2026, 9 in 2027). `v1` is frozen once released; breaking changes go to `v2`.
 
-Both the pipeline and the extension's direct e-solat client use `shared/normalize.ts`, so there is one normalizer and the output is identical by construction.
+Both the pipeline and the extension's direct e-solat client use `extension/src/shared/normalize.ts`, so there is one normalizer and the output is identical by construction.
 
 ## Pipeline
 
@@ -96,60 +111,80 @@ Raw shape:
 }
 ```
 
-Bulk option: mptwaktusolat/api-waktusolat-x uses `esolatApi/takwimsolat&period=duration` in `app/Console/Commands/Resource/FetchWaktuSolatFromSource.php`. **Read that file first** and mirror its request (method, params like date range, headers) instead of guessing. Prefer `period=duration` for full-year fetch per zone; fall back to 12× `period=month`.
+Full year (mirrors mptwaktusolat/api-waktusolat-x `FetchWaktuSolatFromSource.php`; verified 2026-12-04, 365 days in one request):
+```
+POST https://www.e-solat.gov.my/index.php?r=esolatApi%2Ftakwimsolat&period=duration&zone=<ZONE>
+Content-Type: application/x-www-form-urlencoded
+datestart=2026-01-01&dateend=2026-12-31
+```
+- The duration response has no `bearing`; fetch it with one `period=month` GET per zone.
+- No data for the range → `{"prayerTime": {"data": ["No data available for the current request"]}, "status": "NO_RECORD!", ...}` (`prayerTime` is an object here, not an array). For next year this is normal, not an error.
+
+Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description.
 
 Gotchas:
 - Malay month abbreviations in `date`: Jan, Feb, Mac, Apr, Mei, Jun, Jul, Ogo, Sep, Okt, Nov, Dis. Explicit map; never `new Date(str)`.
 - `bearing` is HTML-entity encoded → decode.
-- `status` != `"OK!"` → failure.
+- `status` other than `"OK!"` or `"NO_RECORD!"` → failure.
 - Be polite: sequential requests, ~1–2s delay between zones, retry with backoff (3 attempts), descriptive User-Agent with repo URL.
 - JAKIM publishes the next year around Oct–Dec. Pipeline fetches current year + next year if available; missing next year is not an error.
 
 ### Validation (fail the workflow, don't publish bad data)
 
-- Every zone in `zones.json` has a file for the current year.
-- Day count = 365/366 for complete years.
+- Every zone in the current year's `zones.json` has a file with 365/366 days. Next year may be partial (zones still NO_RECORD are left out of its `zones.json`).
 - Per day: `imsak < fajr < syuruk < dhuha < dhuhr < asr < maghrib < isha`.
 - No zone file shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`.
-- Every `jakim_code` in `zones.geojson` exists in `zones.json` and vice versa.
+- Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json`, every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
+- Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
+- Regression points resolve to the expected zone on the built GeoJSON (see Definition of done, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06).
 
 ### Workflow
 
-- Triggers: `schedule` weekly (off-peak, e.g. Sunday 19:13 UTC), `workflow_dispatch` (with `force` input), push with `paths: ['pipeline/**', 'shared/**', '.github/workflows/publish-data.yml']` so extension-only commits don't rebuild data.
+- Triggers: `schedule` weekly (off-peak, e.g. Sunday 19:13 UTC), `workflow_dispatch` (with `force` input), push with `paths: ['pipeline/**', 'extension/src/shared/**', 'package*.json', '.github/workflows/publish-data.yml']` so other extension commits don't rebuild data. `workflow_dispatch` also takes an optional `zone` input for a one-zone probe that skips deploy.
 - Pages source = "GitHub Actions" (Settings → Pages). Deploy via `actions/upload-pages-artifact` + `actions/deploy-pages`. No `gh-pages` branch; generated JSON is never committed to `main`. Only deploy if validation passes.
 - Repo must be public (free Pages, and helps EGO review).
-- **60-day inactivity:** GitHub disables scheduled workflows in public repos after 60 days without repo activity. When published data changes, the workflow commits `data-version.json` (`{ generatedAt, years, contentHash }`) back to `main` with `[skip ci]`; that commit keeps the schedule alive. Needs `permissions: contents: write`. Still check the Actions tab each Oct–Dec when JAKIM publishes the next year.
+- **60-day inactivity:** GitHub disables scheduled workflows in public repos after 60 days without repo activity. Published data changes only about once a year, so commits can't keep it alive. Instead every run re-enables its own workflow through the API (`gh api -X PUT repos/$GITHUB_REPOSITORY/actions/workflows/publish-data.yml/enable`, `permissions: actions: write`), the mechanism liskin/gh-workflow-keepalive uses. No bot commits to `main`. Still check the Actions tab each Oct–Dec when JAKIM publishes the next year.
 - **Data URL stability:** the base URL `https://muhdlaziem.github.io/waktu-solat/v1/` is baked into every installed extension. The repo name and GitHub username are final; never rename either. No custom domain for now; if one is added later, keep the github.io URL serving (Pages redirects) and switch the default in a release.
-- **First thing to verify:** e-solat may block or challenge data-centre IPs. Run one workflow fetching one zone before building the rest. If blocked, report — options are a self-hosted runner or running the pipeline locally and pushing output.
+- **First thing to verify:** e-solat may block or challenge data-centre IPs. Run one workflow fetching one zone (`zone=WLY01`) before building the rest. If blocked, report — options are a self-hosted runner or running the pipeline locally and pushing output.
 
 ### Zones GeoJSON
 
-Source: `malaysia.district-jakim.geojson` from https://github.com/mptwaktusolat/jakim.geojson (fork of nullifye/malaysia.geojson).
+We own the zone mapping. mptwaktusolat/jakim.geojson (and its upstream nullifye/malaysia.geojson) has no licence, has been unmaintained since 2023, and has wrong codes (e.g. Kinta/Ipoh PRK01 instead of PRK02); don't use it except as a local cross-check.
 
-- `build-geojson.sh`: download pinned commit → apply `zones-overrides.json` (district name+state → jakim_code) → `mapshaper -simplify 10% keep-shapes -filter-fields name,state,jakim_code -o precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only.
-- Target < 1 MB. Report actual size.
-- **Selangor 2027:** from 1 Jan 2027 Selangor moves from 3 zones to 9 per-district zones. New codes unknown as of Dec 2026. When e-solat's zone list shows them, add entries to `zones-overrides.json`. Don't guess codes.
-- **License:** jakim.geojson has no stated license. Check upstream nullifye/malaysia.geojson; record in `pipeline/README.md` before publishing.
+Inputs (pinned in `pipeline/zones/sources.json`, checked by sha256, downloaded at build time, not committed):
+- **DOSM districts:** `dosm-malaysia/data-open` `datasets/geodata/administrative_2_district.geojson` (160 districts). DOSM Open Data Licence: copy, redistribute, adapt, use in products; must not suggest DOSM endorses us.
+- **geoBoundaries MYS ADM3** (mukims, CC BY 4.0): only for zones that cut a district.
+
+Our files (`pipeline/zones/`, reviewed by the owner):
+- `districts.json`: every DOSM district → code, from e-solat's zone descriptions and JAKIM's zone reference (`Lampiran B.pdf` on e-solat; dated 2018, so e-solat's current descriptions win on conflict).
+- `splits.json`: zones that cut a district: mukim-based (Hulu Perak → PRK03/PRK04; Rompin → PHG07 mukims Rompin/Endau/Pontian, PHG01 Tioman, rest PHG02) and island parts (Mersing → JHR01 Pulau Aur/Pemanggil).
+- `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK09) as centre + radius around JAKIM's reference coordinates, cut out of the districts underneath so features never overlap. They are approximations.
+- `overrides.json`: per-year changes keyed by year. **Selangor 2027:** from 1 Jan 2027 Selangor moves from 3 zones to 9 per-district zones; new codes unknown as of Dec 2026, so its districts are `null` in 2027 until e-solat lists them (the drift check will flag it). Don't guess codes.
+
+`build-zones.ts` per year: assign codes → apply splits → cut in special zones → `-simplify 10% keep-shapes` → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
+
+Attribution everywhere the polygons are published or bundled (`meta.json`, `pipeline/README.md`, prefs about row): "Zone boundaries: DOSM (Open Data Licence), geoBoundaries (CC BY 4.0)".
 
 ## TypeScript
 
 ### Extension (follows gjs.guide "TypeScript and LSP")
 
-- Dev deps: `typescript`, `@girs/gjs`, `@girs/gnome-shell` (pin to the installed GNOME major). No runtime deps.
+- Dev deps: `typescript` 6.0.x (typescript-eslint supports < 6.1; TS 7 lacks the API it needs), `@girs/gjs`, `@girs/gnome-shell` (pin to the installed GNOME major). No runtime deps.
 - `ambient.d.ts`: `import "@girs/gjs"; import "@girs/gjs/dom"; import "@girs/gnome-shell/ambient"; import "@girs/gnome-shell/extensions/global";` so normal `gi://` and `resource:///` import paths type-check.
-- `tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `sourceMap` false, `removeComments` false, `outDir` into `dist/waktu-solat@muhdlaziem/`, `rootDir` covering `extension/src` and `shared/` so shared modules compile into the extension output (the zip must be self-contained).
-- Imports use `.js` extensions in TS source (`import { x } from './lib/zones.js'`), as NodeNext requires.
+- `extension/tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `erasableSyntaxOnly`, `sourceMap` false, `removeComments` false, `rootDir` `extension/src`, `outDir` `dist/waktu-solat@muhdlaziem/` (shared/ compiles into `dist/.../shared/`, so the zip is self-contained).
+- Imports use `.ts` extensions in TS source (`import { x } from './lib/zones.ts'`) with `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`: Node's type stripping needs the real file name, and tsc rewrites them to `.js` in output.
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
-- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted.
+- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources).
 - GObject subclasses: use `GObject.registerClass({ GTypeName: ... }, class extends ...)` as in plain GJS. No decorator libraries.
-- `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --schema=schemas/...` (adjust to actual layout); verify zip contents.
+- `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --schema=... --podir=...`; verify zip contents.
 
 ### Pipeline
 
-- Node 24 (native TS type stripping, no `ts-node`/`tsx`). Use only erasable TS syntax: no `enum`, no `namespace`, no parameter properties. Set `"erasableSyntaxOnly": true` in the tsconfig used for typechecking.
-- `npm run typecheck` runs `tsc --noEmit` across `shared/`, `pipeline/`, `extension/src/`. CI runs it before fetch.
+- Node 26 (native TS type stripping, no `ts-node`/`tsx`); CI uses the same major. Use only erasable TS syntax: no `enum`, no `namespace`, no parameter properties. `"erasableSyntaxOnly": true` in both tsconfigs.
+- `pipeline/tsconfig.json` is typecheck-only (`noEmit`, `types: ["node"]`; TS 6 defaults `types` to `[]`) and includes `extension/src/shared/`, so shared code typechecks under both Node and GJS types.
+- `npm run typecheck` runs `tsc --noEmit` for both tsconfigs. CI runs it before fetch.
 
-### shared/ rules
+### extension/src/shared/ rules
 
 - No imports from `node:*`, `gi://*`, or `resource://*`. No `fetch`, no file I/O, no `Date` parsing of e-solat strings. Pure functions over plain data. Pass "now" in as an argument.
 
@@ -165,23 +200,24 @@ Source: `malaysia.district-jakim.geojson` from https://github.com/mptwaktusolat/
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. e-solat direct via `common/esolat.ts` (12× month or duration, via `shared/normalize.ts`).
+3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`).
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
-Also refresh `v1/zones.geojson` + `zones.json` weekly into cache; bundled copy is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch in late December.
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December.
 
 ### Zone resolution
 
-- Point-in-polygon: ray casting, `Polygon` + `MultiPolygon`, inner rings. Per-feature bbox precheck. No hit → nearest feature within ~20 km by bbox centre, else null → keep current zone.
+- Point-in-polygon: ray casting, `Polygon` + `MultiPolygon`, inner rings. Per-feature bbox precheck. No hit → feature with the nearest polygon edge within ~20 km (handles coastlines), else null → keep current zone. A hit on a `null` code → "not published yet" state, keep current zone.
+- Zone retired (saved zone missing from the needed year's `zones.json`): auto-detect users re-detect; manual users get one notification that opens prefs.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
 - Prefs zone dropdown built from `zones.json` (cached → bundled).
 
 ### Location: GeoClue
 
 - `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `CITY`.
-- Desktop ID needed for authorization under gnome-shell is uncertain — try and verify; document what works.
-- One-shot: coords → zone → GSettings → release client. Re-run on "Detect now" in prefs, or on enable if `auto-detect` and last detection > 24h.
+- Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
+- One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and last detection > 24h, on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
 - Any failure (missing, denied, 15s timeout) → keep existing zone, log once.
 
 ### Settings (GSettings)
@@ -197,9 +233,9 @@ Also refresh `v1/zones.geojson` + `zones.json` weekly into cache; bundled copy i
 
 ### Scheduler
 
-- 1s tick only while the countdown is visible in the panel; else 30–60s. Never network from the tick.
+- Countdown has minute precision (`h:mm`). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
 - Build times as `GLib.DateTime` in `Asia/Kuala_Lumpur`, not system TZ.
-- Refetch triggers: enable, zone change, year rollover, resume from suspend (`org.freedesktop.login1` `PrepareForSleep`).
+- Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`.
 
 ### Idioms and EGO compliance (mandatory)
@@ -246,7 +282,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Lines ≤ 200 chars (aim ≤ 100). Blank line between methods and classes.
 - Clear names over comments. No comments restating code, explaining syntax, or reading like prompts/TODO notes to an assistant.
 - Small single-responsibility modules; no file over ~400 lines.
-- Lint with ESLint using GNOME Shell's rules (adapted for TS); run it in `npm run lint` and CI.
+- Lint with ESLint using GNOME's rules (`eslint-config-gnome`, git dependency pinned to the commit gnome-shell-extensions uses) + `typescript-eslint` + `eslint-config-prettier`; run it in `npm run lint` and CI.
 - Logging: `console.error`/`console.warn` for real failures only. No info logs in normal operation, nothing per tick.
 
 **metadata.json**
@@ -257,9 +293,9 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
 
 **Packaging**
-- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
+- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/zones.json`, `data/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
 - License: GPL-2.0-or-later (`LICENSE` at repo root, SPDX header in each source file). Attribute any code adapted from other extensions.
-- No JAKIM or government logos/branding. Plain-text data attribution ("Data: JAKIM e-solat") is fine.
+- No JAKIM or government logos/branding. Plain-text data attribution ("Data: JAKIM e-solat", "Zone boundaries: DOSM, geoBoundaries") is fine; never imply official endorsement.
 - No telemetry, no analytics, no user data sent anywhere. The only outbound requests are data fetches.
 
 **AI-generated code notice (gjs.guide policy)**
@@ -278,15 +314,15 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem` → `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
 - Logs: `journalctl -f -o cat /usr/bin/gnome-shell`. Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem`.
-- Pure logic lives in `shared/` → `node --test`. Anything touching GJS APIs stays in `extension/src/`.
+- Pure logic lives in `extension/src/shared/` → `node --test tests/`. Anything touching GJS APIs stays outside shared/.
 
 ## Definition of done
 
 - Pipeline: `node pipeline/fetch.ts --zone WLY01` works locally; full run + `validate.ts` passes; output sizes reported.
-- `npm test` passes (shared/ unit tests with fixtures of real e-solat responses in `shared/fixtures/`).
+- `npm test` passes (unit tests with fixtures of real e-solat responses in `tests/fixtures/`).
 - `npm run build` produces readable JS in `dist/`; spot-check one compiled file is formatted, not minified.
-- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR01; Klang (3.0449, 101.4456) → SGR03; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code.
-- `npm run lint` passes on `extension/src` and `shared/`.
+- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR01; Klang (3.0449, 101.4456) → SGR03; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code. (These are 2026 codes; Shah Alam and Klang change in 2027.)
+- `npm run lint` passes on `extension/src`, `pipeline/` and `tests/`.
 - Extension: enable/disable 3× in nested shell, no journal errors, no leaked sources. Kill network → falls back to cache cleanly.
 
 ## References
@@ -296,11 +332,11 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - **Review rules + best practices:** `docs/ego-best-practices.md`, the raw Markdown of the gjs.guide best-practices doc (written by an EGO reviewer), from https://gitlab.gnome.org/World/javascript/gjs-guide/-/blob/main/docs/extensions/review-guidelines/best-practices.md. Download it in phase 0 if missing. It overrides anything in this file it contradicts; flag the conflict.
 - **EGO review guidelines:** https://gjs.guide/extensions/review-guidelines/review-guidelines.html
 - **TypeScript setup:** https://gjs.guide/extensions/development/typescript.html
-- **API docs:** https://gjs-docs.gnome.org, and the installed Shell JS under `/usr/share/gnome-shell/` (or extract from `libshell-*.so` resources via `gresource` if not shipped as files).
+- **API docs:** https://gjs-docs.gnome.org, and Shell's JS for the installed version. This system ships it only inside `libshell-*.so` and has no `gresource`, so read a clone of gnome-shell at the matching tag (51.2).
 - **Prefs UI prototyping:** Workbench (Flathub), optional.
 
 ## Working style
 
 - Small commits per module, sized so the owner can read and understand each one. The owner must be able to explain every line before EGO submission; prefer plain, obvious code over clever code.
 - Ask before adding any dependency.
-- Check installed GNOME APIs (`/usr/share/gnome-shell/`, gjs-docs.gnome.org) rather than guessing.
+- Check installed GNOME APIs (gnome-shell source at the installed tag, gjs-docs.gnome.org) rather than guessing.
