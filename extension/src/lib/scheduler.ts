@@ -94,7 +94,7 @@ export class Scheduler {
         if (myt.date !== this._date) {
             const newYear = this._date !== '' && !this._date.startsWith(String(now.get_year()));
             this._date = myt.date;
-            if (newYear && this._settings.get_boolean('auto-detect')) this._detector.detect();
+            if (newYear) this._detector.recheck();
             this._refresh();
         }
 
@@ -161,7 +161,7 @@ export class Scheduler {
     _explainMissing(zone: string, year: number, retired: boolean): void {
         if (retired) {
             this._status = noTimesThisYear(zone, year);
-            if (this._settings.get_boolean('auto-detect')) this._detector.detectIfDue();
+            if (this._settings.get_boolean('auto-detect')) this._detector.recheck();
             else this._notifier.notifyZoneRetired(zone, year);
             return;
         }

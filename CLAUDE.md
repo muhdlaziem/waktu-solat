@@ -45,7 +45,7 @@ extension/
       indicator.ts     # PanelMenu.Button subclass
       scheduler.ts     # timers, refetch triggers (uses shared/prayer.ts)
       notifier.ts      # MessageTray source + prayer notifications
-      location.ts      # GeoClue one-shot
+      location.ts      # GeoClue client: follows the location while auto-detect is on
       labels.ts        # translated prayer names, Hijri month names
     prefs/             # prefs process only (Gtk, Adw; never St/Clutter/Meta/Shell)
       generalPage.ts
@@ -220,23 +220,24 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 
 - Point-in-polygon: ray casting, `Polygon` + `MultiPolygon`, inner rings. Per-feature bbox precheck. No hit → feature with the nearest polygon edge within ~20 km (handles coastlines), else null → keep current zone. A hit on a `null` code → "not published yet" state, keep current zone.
 - Use the fix's accuracy: `zonesWithin` lists every zone with a polygon within the reported accuracy. More than one → too imprecise to tell zones apart: keep the current zone and record a failed detection. A GeoIP fix (±25 km) around KL spans six zones.
-- Zone retired (saved zone missing from the needed year's `zones.json`): auto-detect users re-detect; manual users get one notification that opens prefs.
+- Zone retired (saved zone missing from the needed year's `zones.json`): auto-detect users get the current location checked against that year's zones; manual users get one notification that opens prefs.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
 - Prefs zone dropdown built from `zones.json` (cached → bundled).
 
 ### Location: GeoClue
 
-- `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `STREET`. CITY is GeoIP only (±25 km), too rough for district-sized zones. At STREET GeoClue looks up nearby Wi-Fi access points with its configured service (BeaconDB by default, set in `/etc/geoclue/geoclue.conf`); the extension itself sends the location nowhere. Where that service has no coverage the answer is still GeoIP, which the accuracy check rejects.
+- `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new_with_thresholds(...)` async, accuracy `STREET`. CITY is GeoIP only (±25 km), too rough for district-sized zones. At STREET GeoClue looks up nearby Wi-Fi access points with its configured service (BeaconDB by default, set in `/etc/geoclue/geoclue.conf`): while the client runs it rescans every 10 s and asks the service again when the set of access points changes, answering repeats from its own 48 h cache (geoclue 2.8.2 `src/gclue-wifi.c`). The extension itself sends the location nowhere. Where that service has no coverage the answer is still GeoIP, which the accuracy check rejects.
 - Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
-- One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and the last attempt, failed or not, is > 24h old (so a user whose location is off or too rough is not looked up on every unlock), on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
-- Any failure (missing, denied, 15s timeout, too imprecise) → keep existing zone, log once.
+- Follow the location: while `auto-detect` and Location Services (`org.gnome.system.location` `enabled`, watched as Shell's `js/misc/weather.js` does) are both on, one client stays connected, created with `Geoclue.Simple.new_with_thresholds` and a 1 km distance threshold, so GeoClue reports only moves of 1 km or more. Each report: coords → zone → GSettings, local only (the polygons load in about 2 ms). Either setting turning off, or `disable()` (the lock screen too), stops the client; unlocking connects again and checks the first fix. GeoClue's threshold ignores accuracy, so a precise fix within 1 km of a rough one is dropped; the next move corrects it.
+- "Detect now" sets `last-detected` to 0, which the extension watches: it checks the client's current location, or connects for one fix and then stops when the extension is not following. Year rollover checks the current location against the new year's zones.
+- Any failure (missing, denied, no fix within 15 s, too imprecise) → keep existing zone, log once per attempt. A client still waiting after 15 s records the failure and keeps waiting (e.g. offline at login); the first fix that arrives is checked.
 
 ### Settings (GSettings)
 
 - Schema id `org.gnome.shell.extensions.waktu-solat`, path `/org/gnome/shell/extensions/waktu-solat/`, file `schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml`.
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
-  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; negative = minus the time of a failed detection, so that retries wait a day and writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
+  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; negative = minus the time of a failed detection, so that prefs can say so and writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
   - `notify` (b, true), `notify-before-minutes` (i, 0)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)

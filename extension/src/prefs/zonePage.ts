@@ -37,7 +37,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         const autoRow = new Adw.SwitchRow({
             title: _('Detect Zone Automatically'),
-            subtitle: _('Uses Location Services once a day'),
+            subtitle: _('Follows your location with Location Services'),
         });
         settings.bind('auto-detect', autoRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         locationGroup.add(autoRow);

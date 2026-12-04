@@ -217,8 +217,8 @@ msgid "Detect Zone Automatically"
 msgstr "Kesan Zon Secara Automatik"
 
 #: extension/src/prefs/zonePage.ts:40
-msgid "Uses Location Services once a day"
-msgstr "Menggunakan Perkhidmatan Lokasi sekali sehari"
+msgid "Follows your location with Location Services"
+msgstr "Mengikut lokasi anda dengan Perkhidmatan Lokasi"
 
 #: extension/src/prefs/zonePage.ts:45
 msgid "Detect Now"
