@@ -149,7 +149,6 @@ export class Scheduler {
                 ? await this._source.getPublishedZoneYear(zone, year + 1, cancellable)
                 : null;
             retired = !current && (await this._source.isRetired(zone, year, cancellable));
-            this._zoneInfo = await this._findZone(zone, year, cancellable);
         } catch (error) {
             if (isCancelled(error)) return;
             throw error;
@@ -163,6 +162,12 @@ export class Scheduler {
             this._explainMissing(zone, year, retired);
         }
         this._render(toMytNow(malaysiaNow()));
+
+        // After the times: fetching the zone list must not hold them back.
+        const zoneInfo = await this._findZone(zone, year, cancellable);
+        if (cancellable.is_cancelled()) return;
+        this._zoneInfo = zoneInfo;
+        this._render(toMytNow(malaysiaNow()));
     }
 
     /** The zone's entry in the year's zone list; null when the list cannot be loaded. */
@@ -174,8 +179,7 @@ export class Scheduler {
         try {
             const zones = await this._zoneData.getZoneList(year, cancellable);
             return zones.find(info => info.code === zone) ?? null;
-        } catch (error) {
-            if (isCancelled(error)) throw error;
+        } catch {
             return null;
         }
     }

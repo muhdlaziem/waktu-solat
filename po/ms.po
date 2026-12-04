@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-05 00:23+0800\n"
+"POT-Creation-Date: 2026-12-05 00:33+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -37,11 +37,6 @@ msgstr "Tetapan"
 #: extension/src/lib/indicator.ts:119
 msgid "Tomorrow"
 msgstr "Esok"
-
-#: extension/src/lib/indicator.ts:124
-#, javascript-format
-msgid "Qibla %s"
-msgstr "Kiblat %s"
 
 #: extension/src/lib/labels.ts:12
 msgid "Imsak"
@@ -89,59 +84,64 @@ msgstr "%dm"
 
 #: extension/src/lib/labels.ts:35
 #, javascript-format
+msgid "Qibla %s"
+msgstr "Kiblat %s"
+
+#: extension/src/lib/labels.ts:40
+#, javascript-format
 msgid "Zone %s"
 msgstr "Zon %s"
 
-#: extension/src/lib/labels.ts:39
+#: extension/src/lib/labels.ts:44
 #, javascript-format
 msgid "No %d prayer times for zone %s yet"
 msgstr "Waktu solat %d bagi zon %s belum ada"
 
-#: extension/src/lib/labels.ts:46
+#: extension/src/lib/labels.ts:51
 msgid "Muharram"
 msgstr "Muharam"
 
-#: extension/src/lib/labels.ts:47
+#: extension/src/lib/labels.ts:52
 msgid "Safar"
 msgstr "Safar"
 
-#: extension/src/lib/labels.ts:48
+#: extension/src/lib/labels.ts:53
 msgid "Rabi al-Awwal"
 msgstr "Rabiulawal"
 
-#: extension/src/lib/labels.ts:49
+#: extension/src/lib/labels.ts:54
 msgid "Rabi al-Thani"
 msgstr "Rabiulakhir"
 
-#: extension/src/lib/labels.ts:50
+#: extension/src/lib/labels.ts:55
 msgid "Jumada al-Ula"
 msgstr "Jamadilawal"
 
-#: extension/src/lib/labels.ts:51
+#: extension/src/lib/labels.ts:56
 msgid "Jumada al-Akhirah"
 msgstr "Jamadilakhir"
 
-#: extension/src/lib/labels.ts:52
+#: extension/src/lib/labels.ts:57
 msgid "Rajab"
 msgstr "Rejab"
 
-#: extension/src/lib/labels.ts:53
+#: extension/src/lib/labels.ts:58
 msgid "Shaban"
 msgstr "Syaaban"
 
-#: extension/src/lib/labels.ts:54
+#: extension/src/lib/labels.ts:59
 msgid "Ramadan"
 msgstr "Ramadan"
 
-#: extension/src/lib/labels.ts:55
+#: extension/src/lib/labels.ts:60
 msgid "Shawwal"
 msgstr "Syawal"
 
-#: extension/src/lib/labels.ts:56
+#: extension/src/lib/labels.ts:61
 msgid "Dhu al-Qadah"
 msgstr "Zulkaedah"
 
-#: extension/src/lib/labels.ts:57
+#: extension/src/lib/labels.ts:62
 msgid "Dhu al-Hijjah"
 msgstr "Zulhijah"
 
@@ -159,7 +159,7 @@ msgstr "Pilih zon anda dalam tetapan Waktu Solat."
 msgid "Waktu Solat"
 msgstr "Waktu Solat"
 
-#: extension/src/lib/scheduler.ts:192
+#: extension/src/lib/scheduler.ts:196
 msgid "Could not load prayer times; retrying"
 msgstr "Tidak dapat memuatkan waktu solat; mencuba semula"
 
@@ -248,8 +248,8 @@ msgstr "URL Data"
 msgid "%-d %B, %H:%M"
 msgstr "%-d %B, %H:%M"
 
-#: extension/src/prefs/zonePage.ts:43 extension/src/prefs/zonePage.ts:61
-#: extension/src/prefs/zonePage.ts:65
+#: extension/src/prefs/zonePage.ts:43 extension/src/prefs/zonePage.ts:64
+#: extension/src/prefs/zonePage.ts:68
 msgid "Zone"
 msgstr "Zon"
 
@@ -257,39 +257,40 @@ msgstr "Zon"
 msgid "Location"
 msgstr "Lokasi"
 
-#: extension/src/prefs/zonePage.ts:51
+#: extension/src/prefs/zonePage.ts:52
 msgid "Detect Zone Automatically"
 msgstr "Kesan Zon Secara Automatik"
 
-#: extension/src/prefs/zonePage.ts:55
+#: extension/src/prefs/zonePage.ts:58
 msgid "Last Detection"
 msgstr "Pengesanan Terakhir"
 
-#: extension/src/prefs/zonePage.ts:56
+#: extension/src/prefs/zonePage.ts:59
 msgid "Detect Now"
 msgstr "Kesan Sekarang"
 
-#: extension/src/prefs/zonePage.ts:101
+#: extension/src/prefs/zonePage.ts:105
 msgid "Follows your location with Location Services"
 msgstr "Mengikut lokasi anda dengan Perkhidmatan Lokasi"
 
-#: extension/src/prefs/zonePage.ts:102
+#: extension/src/prefs/zonePage.ts:106
 msgid "Location Services are off (Settings → Privacy & Security → Location)"
-msgstr "Perkhidmatan Lokasi dimatikan (Tetapan → Privasi & Keselamatan → Lokasi)"
+msgstr ""
+"Perkhidmatan Lokasi dimatikan (Tetapan → Privasi & Keselamatan → Lokasi)"
 
-#: extension/src/prefs/zonePage.ts:107
+#: extension/src/prefs/zonePage.ts:111
 msgid "Not detected yet"
 msgstr "Belum dikesan"
 
-#: extension/src/prefs/zonePage.ts:109
+#: extension/src/prefs/zonePage.ts:113
 msgid "Could not detect: location unavailable or too imprecise"
 msgstr "Tidak dapat mengesan: lokasi tiada atau kurang tepat"
 
-#: extension/src/prefs/zonePage.ts:140
+#: extension/src/prefs/zonePage.ts:144
 #, javascript-format
 msgid "%s has no prayer times this year; choose another zone."
 msgstr "%s tiada waktu solat tahun ini; pilih zon lain."
 
-#: extension/src/prefs/zonePage.ts:143
+#: extension/src/prefs/zonePage.ts:147
 msgid "Set from your location."
 msgstr "Ditetapkan daripada lokasi anda."

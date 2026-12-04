@@ -66,6 +66,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         this._zoneRow = new Adw.ComboRow({
             title: _('Zone'),
+            use_markup: false,
             use_subtitle: true,
             enable_search: true,
             search_match_mode: Gtk.StringFilterMatchMode.SUBSTRING,

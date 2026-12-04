@@ -14,7 +14,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import type {MenuDay, PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer} from '../shared/schema.ts';
-import {formatCountdown, formatHijri, prayerName} from './labels.ts';
+import {formatCountdown, formatHijri, formatQibla, prayerName} from './labels.ts';
 
 export interface IndicatorState {
     /** The zone code and its districts. */
@@ -120,8 +120,7 @@ export class Indicator extends PanelMenu.Button {
         setText(this._dateItem, listed && formatDate(listed.day.date));
         setText(this._hijriItem, listed && formatHijri(listed.hijri));
         setText(this._statusItem, state.status);
-        const bearing = state.bearing?.replace(/\s*\d+″$/, '');
-        setText(this._bearingItem, bearing ? _('Qibla %s').format(bearing) : null);
+        setText(this._bearingItem, state.bearing && formatQibla(state.bearing));
 
         for (const [prayer, row] of this._rows) {
             row.item.visible = state.prayers.includes(prayer);

@@ -30,6 +30,11 @@ export function formatCountdown(minutes: number): string {
     return _('%dm').format(minutes);
 }
 
+/** `Qibla 292° 31′`: JAKIM's arc-seconds are more precision than anyone uses. */
+export function formatQibla(bearing: string): string {
+    return _('Qibla %s').format(bearing.replace(/\s*\d+″$/, ''));
+}
+
 /** `WLY01 · Kuala Lumpur, Putrajaya`, or just the code when the zone list has no entry for it. */
 export function zoneLabel(code: string, info: ZoneInfo | null): string {
     return info ? `${code} · ${info.districts.join(', ')}` : _('Zone %s').format(code);
