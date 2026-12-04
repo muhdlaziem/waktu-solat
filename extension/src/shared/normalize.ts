@@ -53,11 +53,13 @@ export function decodeEntities(text: string): string {
     });
 }
 
+/** Imsak may equal fajr: Perlis publishes them as the same time. */
 export function checkDayOrder(day: PrayerDay): void {
     for (let i = 1; i < PRAYERS.length; i++) {
         const before = PRAYERS[i - 1];
         const after = PRAYERS[i];
-        if (day[before] >= day[after]) {
+        const inOrder = before === 'imsak' ? day[before] <= day[after] : day[before] < day[after];
+        if (!inOrder) {
             throw new EsolatError(
                 `${day.date}: ${before} ${day[before]} is not before ${after} ${day[after]}`
             );
@@ -70,11 +72,14 @@ function normalizeDay(raw: RawPrayerTime): PrayerDay {
         throw new EsolatError(`Unexpected hijri "${raw.hijri}"`);
     const day = {date: toIsoDate(raw.date), hijri: raw.hijri} as PrayerDay;
     for (const prayer of PRAYERS) day[prayer] = toHourMinute(raw[prayer]);
-    checkDayOrder(day);
     return day;
 }
 
-/** Returns null when e-solat has no record for the requested range. */
+/**
+ * Returns null when e-solat has no record for the requested range. Converts formats only:
+ * the pipeline checks prayer order before publishing, so one bad day upstream does not
+ * discard a whole year here.
+ */
 export function normalizeDays(raw: RawEsolatResponse): PrayerDay[] | null {
     if (raw.status === 'NO_RECORD!') return null;
     if (raw.status !== 'OK!') throw new EsolatError(`e-solat status "${raw.status}"`);
@@ -86,7 +91,7 @@ export function buildZoneYear(
     zone: string,
     year: number,
     days: PrayerDay[],
-    rawBearing: string
+    rawBearing: string | undefined
 ): ZoneYear {
     const prefix = `${year}-`;
     const strays = days.filter(day => !day.date.startsWith(prefix));
@@ -95,5 +100,6 @@ export function buildZoneYear(
         if (days[i - 1].date >= days[i].date)
             throw new EsolatError(`${zone}: days out of order at ${days[i].date}`);
     }
-    return {zone, year, tz: 'Asia/Kuala_Lumpur', bearing: decodeEntities(rawBearing), days};
+    const bearing = rawBearing ? decodeEntities(rawBearing) : null;
+    return {zone, year, tz: 'Asia/Kuala_Lumpur', bearing, days};
 }

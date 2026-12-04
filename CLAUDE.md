@@ -18,6 +18,7 @@ Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Selangor 2027) 
 pipeline/
   esolat.ts            # Node client: zone-list scrape, duration POST, month GET (bearing)
   fetch.ts             # fetch all zones (or --zone/--year) → site/
+  corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared
@@ -88,9 +89,9 @@ Base: `https://muhdlaziem.github.io/waktu-solat/v1/` (repo: https://github.com/m
     ]
   }
   ```
-  ISO dates, `HH:MM` local MYT. One file per zone per year. Zones are per year because JAKIM changes them between years (Selangor: 3 zones in 2026, 9 in 2027). `v1` is frozen once released; breaking changes go to `v2`.
+  ISO dates, `HH:MM` local MYT. `bearing` is `null` for zones e-solat publishes no bearing for (9 zones as of Dec 2026, e.g. KDH06, PRK05). One file per zone per year. Zones are per year because JAKIM changes them between years (Selangor: 3 zones in 2026, 9 in 2027). `v1` is frozen once released; breaking changes go to `v2`.
 
-Both the pipeline and the extension's direct e-solat client use `extension/src/shared/normalize.ts`, so there is one normalizer and the output is identical by construction.
+Both the pipeline and the extension's direct e-solat client use `extension/src/shared/normalize.ts`, so there is one normalizer. It converts formats only and never rejects a year over prayer order: the pipeline checks order in `validate.ts`, after applying `pipeline/corrections.json`. The direct client gets e-solat's data as published, typos included.
 
 ## Pipeline
 
@@ -117,7 +118,7 @@ POST https://www.e-solat.gov.my/index.php?r=esolatApi%2Ftakwimsolat&period=durat
 Content-Type: application/x-www-form-urlencoded
 datestart=2026-01-01&dateend=2026-12-31
 ```
-- The duration response has no `bearing`; fetch it with one `period=month` GET per zone.
+- The duration response has no `bearing`; fetch it with one `period=month` GET per zone. Some zones have no `bearing` in the month response either.
 - No data for the range → `{"prayerTime": {"data": ["No data available for the current request"]}, "status": "NO_RECORD!", ...}` (`prayerTime` is an object here, not an array). For next year this is normal, not an error.
 
 Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description.
@@ -132,7 +133,7 @@ Gotchas:
 ### Validation (fail the workflow, don't publish bad data)
 
 - Every zone in the current year's `zones.json` has a file with 365/366 days. Next year may be partial (zones still NO_RECORD are left out of its `zones.json`).
-- Per day: `imsak < fajr < syuruk < dhuha < dhuhr < asr < maghrib < isha`.
+- Per day: `imsak ≤ fajr < syuruk < dhuha < dhuhr < asr < maghrib < isha`. Perlis (PLS01) publishes imsak equal to fajr on most days; that is its practice, not a typo. A real typo (e.g. SBH08 2026-04-03 imsak `16:54`) gets an entry in `pipeline/corrections.json` with the published and corrected values; `fetch.ts` fails once e-solat stops publishing the typo, so stale corrections get removed.
 - No zone file shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`.
 - Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json`, every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
 - Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
@@ -236,7 +237,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Countdown has minute precision (`h:mm`). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
 - Build times as `GLib.DateTime` in `Asia/Kuala_Lumpur`, not system TZ.
 - Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
-- Notify once per prayer per day via `MessageTray`/`Main.notify`.
+- Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
 
 ### Idioms and EGO compliance (mandatory)
 

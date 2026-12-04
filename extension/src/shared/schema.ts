@@ -22,7 +22,8 @@ export interface ZoneYear {
     zone: string;
     year: number;
     tz: 'Asia/Kuala_Lumpur';
-    bearing: string;
+    /** Qibla bearing; null for the zones e-solat publishes none for. */
+    bearing: string | null;
     days: PrayerDay[];
 }
 

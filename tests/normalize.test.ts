@@ -104,12 +104,34 @@ test('checkDayOrder rejects times out of order', () => {
     assert.throws(() => checkDayOrder(day), /dhuhr 16:28 is not before asr 13:06/);
 });
 
-test('buildZoneYear decodes the bearing and checks dates belong to the year', () => {
+test('checkDayOrder lets imsak equal fajr but not follow it', () => {
+    const day: PrayerDay = {
+        date: '2026-01-01',
+        hijri: '1447-07-12',
+        imsak: '06:16',
+        fajr: '06:16',
+        syuruk: '07:30',
+        dhuha: '07:50',
+        dhuhr: '13:25',
+        asr: '16:45',
+        maghrib: '19:16',
+        isha: '20:31',
+    };
+    assert.doesNotThrow(() => checkDayOrder(day));
+    assert.throws(() => checkDayOrder({...day, imsak: '16:54'}), /imsak 16:54 is not before/);
+    assert.throws(() => checkDayOrder({...day, syuruk: '06:16'}), /fajr 06:16 is not before/);
+});
+
+test('buildZoneYear decodes the bearing, null when missing, and checks the dates', () => {
     const month = readFixture<RawEsolatResponse>('esolat-month-WLY01.json');
     const days = normalizeDays(month) ?? [];
-    const zoneYear = buildZoneYear('WLY01', 2026, days, month.bearing ?? '');
+    const zoneYear = buildZoneYear('WLY01', 2026, days, month.bearing);
     assert.equal(zoneYear.bearing, '292° 31′ 16″');
     assert.equal(zoneYear.tz, 'Asia/Kuala_Lumpur');
-    assert.throws(() => buildZoneYear('WLY01', 2027, days, ''), /outside 2027/);
-    assert.throws(() => buildZoneYear('WLY01', 2026, [days[1], days[0]], ''), /out of order/);
+    assert.equal(buildZoneYear('KDH06', 2026, days, undefined).bearing, null);
+    assert.throws(() => buildZoneYear('WLY01', 2027, days, undefined), /outside 2027/);
+    assert.throws(
+        () => buildZoneYear('WLY01', 2026, [days[1], days[0]], undefined),
+        /out of order/
+    );
 });

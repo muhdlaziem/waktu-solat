@@ -11,6 +11,7 @@ function repoPath(relative: string): string {
 export const SITE_V1_DIR = repoPath('site/v1');
 export const CACHE_DIR = repoPath('.cache');
 export const ZONES_DATA_DIR = repoPath('pipeline/zones');
+export const CORRECTIONS_FILE = repoPath('pipeline/corrections.json');
 export const LIVE_ZONE_LIST_FILE = `${CACHE_DIR}/esolat-zones.json`;
 
 export async function writeJson(path: string, data: unknown, pretty = false): Promise<void> {
