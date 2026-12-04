@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "build": "npm run typecheck && npm run build:ext",
     "build:ext": "rm -rf dist && tsc -p extension && cp -r extension/static/. dist/waktu-solat@muhdlaziem/ && glib-compile-schemas dist/waktu-solat@muhdlaziem/schemas && prettier --ignore-path .prettierignore --log-level warn --write \"dist/waktu-solat@muhdlaziem/**/*.js\"",
+    "install-ext": "npm run build:ext && mkdir -p ~/.local/share/gnome-shell/extensions && ln -sfn \"$PWD/dist/waktu-solat@muhdlaziem\" ~/.local/share/gnome-shell/extensions/",
     "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
     "pipeline": "node pipeline/fetch.ts",
     "zones": "node pipeline/build-zones.ts",
