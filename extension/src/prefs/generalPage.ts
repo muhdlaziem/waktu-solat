@@ -79,7 +79,7 @@ export class GeneralPage extends Adw.PreferencesPage {
 
         const soundRow = new Adw.ExpanderRow({
             title: _('Play a Sound'),
-            subtitle: _('At the prayer time, not with the reminder'),
+            subtitle: _('At the five daily prayers, not with reminders'),
             show_enable_switch: true,
             expanded: true,
         });
@@ -154,10 +154,13 @@ export class GeneralPage extends Adw.PreferencesPage {
             title: _('Choose a Sound'),
             default_filter: new Gtk.FileFilter({name: _('Audio'), mime_types: ['audio/*']}),
         });
+        const path = this._settings.get_string('notify-sound-file');
+        if (path) dialog.initial_file = Gio.File.new_for_path(path);
+        else dialog.initial_folder = Gio.File.new_for_path('/usr/share/sounds');
         dialog.open(this.get_root() as Gtk.Window, null, (_dialog, result) => {
             try {
-                const path = dialog.open_finish(result).get_path();
-                if (path) this._settings.set_string('notify-sound-file', path);
+                const chosen = dialog.open_finish(result).get_path();
+                if (chosen) this._settings.set_string('notify-sound-file', chosen);
             } catch (error) {
                 const dismissed =
                     error instanceof GLib.Error &&
