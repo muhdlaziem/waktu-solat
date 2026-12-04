@@ -13,6 +13,7 @@
     "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
     "pipeline": "node pipeline/fetch.ts",
     "zones": "node pipeline/build-zones.ts",
+    "validate": "node pipeline/validate.ts",
     "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\""
   },
   "devDependencies": {

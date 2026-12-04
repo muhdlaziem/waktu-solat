@@ -32,6 +32,7 @@ pipeline/
     splits.json        # zones that cut a district (mukims, islands)
     special.json       # special zones (summits, hill resorts) as centre + radius
     esolat-zones.json  # snapshot of e-solat's zone list, for drift detection
+    checkpoints.json   # regression points: place → expected code (per year where it changes)
 site/                  # Pages build output (gitignored)
 tests/                 # node --test over extension/src/shared and pipeline
   fixtures/            # real e-solat responses, trimmed
@@ -139,7 +140,7 @@ Gotchas:
 - No zone file shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`.
 - Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json`, every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
 - Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
-- Regression points resolve to the expected zone on the built GeoJSON (see Definition of done, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06).
+- Regression points in `pipeline/zones/checkpoints.json` resolve to the expected zone on the built GeoJSON (the Definition of done points, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06 and one point per split or special zone).
 
 ### Workflow
 
