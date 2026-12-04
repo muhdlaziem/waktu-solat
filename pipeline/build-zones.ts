@@ -9,7 +9,7 @@ import {dirname} from 'node:path';
 
 import mapshaper from 'mapshaper';
 
-import {polygonContains} from '../extension/src/shared/pip.ts';
+import {KM_PER_DEGREE_LAT, kmPerDegreeLonAt, polygonContains} from '../extension/src/shared/pip.ts';
 import type {Meta, PolygonCoordinates, Position, Ring} from '../extension/src/shared/schema.ts';
 import {CACHE_DIR, readJson, SITE_V1_DIR, ZONES_DATA_DIR} from './files.ts';
 
@@ -31,8 +31,6 @@ const STATE_CODES: Record<string, string> = {
     'W.P. Labuan': 'WLY',
     'W.P. Putrajaya': 'WLY',
 };
-const KM_PER_DEGREE_LAT = 110.574;
-const KM_PER_DEGREE_LON_AT_EQUATOR = 111.32;
 const CIRCLE_SEGMENTS = 64;
 
 type Geometry =
@@ -192,16 +190,12 @@ function mukimCutter(
     };
 }
 
-function kmPerDegreeLon(lat: number): number {
-    return KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((lat * Math.PI) / 180);
-}
-
 function circle([lon, lat]: Position, radiusKm: number): Ring {
     const ring: Ring = [];
     for (let i = 0; i <= CIRCLE_SEGMENTS; i++) {
         const angle = (2 * Math.PI * (i % CIRCLE_SEGMENTS)) / CIRCLE_SEGMENTS;
         ring.push([
-            lon + (radiusKm * Math.cos(angle)) / kmPerDegreeLon(lat),
+            lon + (radiusKm * Math.cos(angle)) / kmPerDegreeLonAt(lat),
             lat + (radiusKm * Math.sin(angle)) / KM_PER_DEGREE_LAT,
         ]);
     }
@@ -211,7 +205,7 @@ function circle([lon, lat]: Position, radiusKm: number): Ring {
 function checkSpecialZonesApart(zones: SpecialZone[]): void {
     for (const [i, a] of zones.entries()) {
         for (const b of zones.slice(i + 1)) {
-            const dx = (a.centre[0] - b.centre[0]) * kmPerDegreeLon(a.centre[1]);
+            const dx = (a.centre[0] - b.centre[0]) * kmPerDegreeLonAt(a.centre[1]);
             const dy = (a.centre[1] - b.centre[1]) * KM_PER_DEGREE_LAT;
             if (a.code !== b.code && Math.hypot(dx, dy) < a.radiusKm + b.radiusKm)
                 throw new Error(

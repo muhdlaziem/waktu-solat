@@ -5,7 +5,7 @@
 
 import type {PolygonCoordinates, Position, Ring, ZoneCollection, ZoneProperties} from './schema.ts';
 
-const KM_PER_DEGREE_LAT = 110.574;
+export const KM_PER_DEGREE_LAT = 110.574;
 const KM_PER_DEGREE_LON_AT_EQUATOR = 111.32;
 const NEAREST_LIMIT_KM = 20;
 
@@ -42,7 +42,7 @@ export function indexZones(collection: ZoneCollection): IndexedZone[] {
     });
 }
 
-function kmPerDegreeLonAt(lat: number): number {
+export function kmPerDegreeLonAt(lat: number): number {
     return KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((lat * Math.PI) / 180);
 }
 
@@ -128,24 +128,24 @@ export function findZone(
 }
 
 /**
- * The zones a location known only to within `radiusKm` of `point` could be in: the one
- * `findZone` picks first, then every zone with another code whose edge lies within `radiusKm`.
+ * The codes of the zones a location known only to within `radiusKm` of `point` could be in:
+ * the zone `findZone` picks first, then every other code with an edge within `radiusKm`.
  * Empty when `findZone` finds nothing.
  */
 export function zonesWithin(
     zones: readonly IndexedZone[],
     point: Position,
     radiusKm: number
-): ZoneProperties[] {
+): (string | null)[] {
     const found = findZone(zones, point);
     if (!found) return [];
 
-    const byCode = new Map([[found.jakim_code, found]]);
+    const codes = new Set([found.jakim_code]);
     for (const zone of zones) {
-        if (byCode.has(zone.properties.jakim_code)) continue;
+        const code = zone.properties.jakim_code;
+        if (codes.has(code)) continue;
         if (!bboxContains(zone.bbox, point, radiusKm)) continue;
-        if (edgeDistanceKm(zone, point) <= radiusKm)
-            byCode.set(zone.properties.jakim_code, zone.properties);
+        if (edgeDistanceKm(zone, point) <= radiusKm) codes.add(code);
     }
-    return [...byCode.values()];
+    return [...codes];
 }

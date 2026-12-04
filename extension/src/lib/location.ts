@@ -31,13 +31,10 @@ function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
     });
 }
 
-interface Fix {
-    point: Position;
-    accuracyKm: number;
-}
-
 /** One location fix; the GeoClue client is stopped right after. */
-async function currentFix(cancellable: Gio.Cancellable): Promise<Fix> {
+async function currentFix(
+    cancellable: Gio.Cancellable
+): Promise<{point: Position; accuracyKm: number}> {
     const simple = await connectGeoclue(cancellable);
     const location = simple.get_location()!;
     simple.get_client()!.call_stop(null, null);
@@ -86,7 +83,7 @@ export class ZoneDetector {
 
     /**
      * Keeps the current zone when the location is unknown, outside every zone or not coded yet,
-     * and when it is too rough to tell zones apart (GeoIP is good to about 25 km).
+     * and when it is too rough to tell zones apart.
      */
     async detect(): Promise<void> {
         if (this._cancellable) return;
@@ -103,15 +100,17 @@ export class ZoneDetector {
         try {
             const {point, accuracyKm} = await currentFix(cancellable);
             const year = malaysiaNow().get_year();
-            const zones = await this._zoneData.locate(year, point, accuracyKm, cancellable);
-            if (zones.length > 1) {
-                const codes = zones.map(zone => zone.jakim_code ?? 'unpublished').join(', ');
-                console.warn(`Location accurate only to ${Math.round(accuracyKm)} km (${codes})`);
+            const codes = await this._zoneData.locate(year, point, accuracyKm, cancellable);
+            if (codes.length > 1) {
+                const candidates = codes.map(code => code ?? 'unpublished').join(', ');
+                console.warn(
+                    `Location accurate only to ${Math.round(accuracyKm)} km (${candidates})`
+                );
                 this._recordFailure();
                 return;
             }
-            const [zone] = zones;
-            if (zone?.jakim_code) this._settings.set_string('zone', zone.jakim_code);
+            const [code] = codes;
+            if (code) this._settings.set_string('zone', code);
             this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
             if (isCancelled(error)) return;
