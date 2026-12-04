@@ -233,7 +233,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Schema id `org.gnome.shell.extensions.waktu-solat`, path `/org/gnome/shell/extensions/waktu-solat/`, file `schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml`.
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
-  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x)
+  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; -1 = last detection failed, so that writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
   - `notify` (b, true), `notify-before-minutes` (i, 0)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)

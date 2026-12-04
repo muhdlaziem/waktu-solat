@@ -16,6 +16,8 @@ import type {Position} from '../shared/schema.ts';
 const DESKTOP_ID = 'org.gnome.Shell';
 const TIMEOUT_SECONDS = 15;
 const DETECT_INTERVAL_SECONDS = 24 * 60 * 60;
+/** `last-detected` after a failed detection, so that setting it to 0 always signals a change. */
+const DETECTION_FAILED = -1;
 
 function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
     return new Promise((resolve, reject) => {
@@ -92,6 +94,7 @@ export class ZoneDetector {
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
             this._timeoutId = 0;
             console.warn('Location lookup timed out');
+            this._settings.set_int64('last-detected', DETECTION_FAILED);
             cancellable.cancel();
             return GLib.SOURCE_REMOVE;
         });
@@ -102,7 +105,9 @@ export class ZoneDetector {
             if (zone?.jakim_code) this._settings.set_string('zone', zone.jakim_code);
             this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
-            if (!isCancelled(error)) console.warn(`Could not detect the zone: ${error}`);
+            if (isCancelled(error)) return;
+            console.warn(`Could not detect the zone: ${error}`);
+            this._settings.set_int64('last-detected', DETECTION_FAILED);
         } finally {
             if (this._timeoutId) GLib.Source.remove(this._timeoutId);
             this._timeoutId = 0;
