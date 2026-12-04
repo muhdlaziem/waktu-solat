@@ -102,7 +102,7 @@ export class ZonePage extends Adw.PreferencesPage {
         const time = this._settings.get_int64('last-detected');
         if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
-            this._detectRow.subtitle = _('Could not detect; are Location Services on?');
+            this._detectRow.subtitle = _('Could not detect: location unavailable or too imprecise');
         else
             this._detectRow.subtitle = _('Last detected %s').format(
                 GLib.DateTime.new_from_unix_local(time).format('%c')

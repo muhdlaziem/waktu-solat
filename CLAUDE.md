@@ -219,6 +219,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 ### Zone resolution
 
 - Point-in-polygon: ray casting, `Polygon` + `MultiPolygon`, inner rings. Per-feature bbox precheck. No hit → feature with the nearest polygon edge within ~20 km (handles coastlines), else null → keep current zone. A hit on a `null` code → "not published yet" state, keep current zone.
+- Use the fix's accuracy: `zonesWithin` lists every zone with a polygon within the reported accuracy. More than one → too imprecise to tell zones apart: keep the current zone and record a failed detection. A GeoIP fix (±25 km) around KL spans six zones.
 - Zone retired (saved zone missing from the needed year's `zones.json`): auto-detect users re-detect; manual users get one notification that opens prefs.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
 - Prefs zone dropdown built from `zones.json` (cached → bundled).
@@ -228,7 +229,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `CITY`.
 - Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
 - One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and last detection > 24h, on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
-- Any failure (missing, denied, 15s timeout) → keep existing zone, log once.
+- Any failure (missing, denied, 15s timeout, too imprecise) → keep existing zone, log once.
 
 ### Settings (GSettings)
 

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {findZone, indexZones} from '../extension/src/shared/pip.ts';
+import {findZone, indexZones, zonesWithin} from '../extension/src/shared/pip.ts';
 import type {Ring, ZoneCollection, ZoneFeature} from '../extension/src/shared/schema.ts';
 
 function square(minLon: number, minLat: number, size: number): Ring {
@@ -70,4 +70,37 @@ test('picks the nearer of two zones when both are within range', () => {
 test('returns null beyond the limit', () => {
     assert.equal(findZone(zones, [103, 3.5]), null);
     assert.equal(findZone(zones, [102.05, 3.5], 1), null);
+});
+
+function codesWithin(point: [number, number], radiusKm: number): (string | null)[] {
+    return zonesWithin(zones, point, radiusKm).map(zone => zone.jakim_code);
+}
+
+test('a precise fix inside a zone gives only that zone', () => {
+    assert.deepEqual(codesWithin([101.1, 3.1], 0.05), ['OUTER']);
+});
+
+test('a rough fix lists every zone within its accuracy, the zone at the point first', () => {
+    // 0.1° (about 11 km) west of the enclave, as GeoIP near Putrajaya would be.
+    assert.deepEqual(codesWithin([101.3, 3.5], 25), ['OUTER', 'ENCLAVE']);
+    assert.deepEqual(codesWithin([101.3, 3.5], 5), ['OUTER']);
+    assert.deepEqual(codesWithin([101.5, 3.5], 25), ['ENCLAVE', 'OUTER']);
+});
+
+test('districts that share a code count once', () => {
+    const halves = indexZones({
+        type: 'FeatureCollection',
+        features: [
+            feature('SAME', {type: 'Polygon', coordinates: [square(101, 3, 0.5)]}),
+            feature('SAME', {type: 'Polygon', coordinates: [square(101.5, 3, 0.5)]}),
+        ],
+    });
+    assert.deepEqual(
+        zonesWithin(halves, [101.49, 3.2], 10).map(zone => zone.jakim_code),
+        ['SAME']
+    );
+});
+
+test('nothing within reach gives no zones', () => {
+    assert.deepEqual(codesWithin([103, 3.5], 25), []);
 });

@@ -36,12 +36,17 @@ function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
     });
 }
 
+interface Fix {
+    point: Position;
+    accuracyKm: number;
+}
+
 /** One location fix; the GeoClue client is stopped right after. */
-async function currentPosition(cancellable: Gio.Cancellable): Promise<Position> {
+async function currentFix(cancellable: Gio.Cancellable): Promise<Fix> {
     const simple = await connectGeoclue(cancellable);
     const location = simple.get_location()!;
     simple.get_client()!.call_stop(null, null);
-    return [location.longitude, location.latitude];
+    return {point: [location.longitude, location.latitude], accuracyKm: location.accuracy / 1000};
 }
 
 /**
@@ -82,7 +87,10 @@ export class ZoneDetector {
             this.detect();
     }
 
-    /** Keeps the current zone when the location is unknown, outside every zone or not coded yet. */
+    /**
+     * Keeps the current zone when the location is unknown, outside every zone or not coded yet,
+     * and when it is too rough to tell zones apart (GeoIP is good to about 25 km).
+     */
     async detect(): Promise<void> {
         if (this._cancellable) return;
         const cancellable = new Gio.Cancellable();
@@ -96,9 +104,16 @@ export class ZoneDetector {
         });
 
         try {
-            const position = await currentPosition(cancellable);
+            const {point, accuracyKm} = await currentFix(cancellable);
             const year = malaysiaNow().get_year();
-            const zone = await this._zoneData.locate(year, position, cancellable);
+            const zones = await this._zoneData.locate(year, point, accuracyKm, cancellable);
+            if (zones.length > 1) {
+                const codes = zones.map(zone => zone.jakim_code ?? 'unpublished').join(', ');
+                console.warn(`Location accurate only to ${Math.round(accuracyKm)} km (${codes})`);
+                this._settings.set_int64('last-detected', DETECTION_FAILED);
+                return;
+            }
+            const [zone] = zones;
             if (zone?.jakim_code) this._settings.set_string('zone', zone.jakim_code);
             this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
