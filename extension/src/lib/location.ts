@@ -173,7 +173,7 @@ export class ZoneDetector {
     _client: LocationClient | null = null;
     /** The zone check in flight; disconnecting cancels it, so that it cannot set the zone later. */
     _checkCancellable: Gio.Cancellable | null = null;
-    _zones: {year: number; zones: IndexedZone[]} | null = null;
+    _zones: {year: number; url: string; zones: IndexedZone[]} | null = null;
     _timeoutId = 0;
     _reconnectId = 0;
     _reconnectCount = 0;
@@ -187,10 +187,6 @@ export class ZoneDetector {
             () => this._sync(),
             'changed::detect-requested',
             () => this._detectNow(),
-            'changed::data-base-url',
-            () => {
-                this._zones = null;
-            },
             this
         );
         this._locationSettings.connectObject('changed::enabled', () => this._sync(), this);
@@ -324,9 +320,10 @@ export class ZoneDetector {
 
     /** The year's zones, kept while following so that each move does not load them again. */
     async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
-        if (this._zones?.year === year) return this._zones.zones;
+        const url = this._settings.get_string('data-base-url');
+        if (this._zones?.year === year && this._zones.url === url) return this._zones.zones;
         const zones = await this._zoneData.getZones(year, cancellable);
-        if (this.isFollowing()) this._zones = {year, zones};
+        if (this.isFollowing()) this._zones = {year, url, zones};
         return zones;
     }
 
