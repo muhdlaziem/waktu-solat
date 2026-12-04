@@ -73,6 +73,7 @@ extension/
   tsconfig.json
 po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
 dist/waktu-solat@muhdlaziem/  # build output = what gets installed / packed (gitignored)
+eslint.dist.config.js  # build:ext only: restores blank lines in dist/ (padding rules, --fix)
 package.json           # scripts: typecheck, test, lint, build, build:ext, build:locale, pipeline, zones, validate, pack, install-ext, sync-data, pot
 ```
 
@@ -183,7 +184,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 - `extension/tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `erasableSyntaxOnly`, `sourceMap` false, `removeComments` false, `rootDir` `extension/src`, `outDir` `dist/waktu-solat@muhdlaziem/` (shared/ compiles into `dist/.../shared/`, so the zip is self-contained).
 - Imports use `.ts` extensions in TS source (`import { x } from './lib/zones.ts'`) with `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`: Node's type stripping needs the real file name, and tsc rewrites them to `.js` in output.
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
-- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources).
+- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources). tsc drops blank lines, so before prettier `eslint -c eslint.dist.config.js --fix dist` puts them back around classes, methods, top-level functions and imports.
 - GObject subclasses: register in a static block, `class X extends Y { static { GObject.registerClass({GTypeName: ...}, this); } }`, as gnome-shell-extensions 51 does. The wrapping form `GObject.registerClass({...}, class extends ...)` types the constructor from the parent's `_init`, so custom constructor arguments fail to typecheck. No decorator libraries.
 - `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --schema=... --podir=...`; verify zip contents.
 
