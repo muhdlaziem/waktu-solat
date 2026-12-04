@@ -36,9 +36,21 @@ export function addDays(isoDate: string, count: number): string {
     return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
 }
 
-/** The prayers shown on `day`: imsak is left out where it equals fajr (Perlis). */
+/** Whether an ISO Hijri date (`1447-09-01`) falls in Ramadan, the ninth month. */
+export function isRamadan(hijri: string): boolean {
+    return Number(hijri.split('-')[1]) === 9;
+}
+
+/**
+ * The prayers shown on `day`, from `prayers`. Imsak is added during Ramadan, when it marks the
+ * start of the fast, and left out where it equals fajr (Perlis).
+ */
 export function prayersOfDay(day: PrayerDay, prayers: readonly Prayer[]): Prayer[] {
-    return prayers.filter(prayer => prayer !== 'imsak' || day.imsak !== day.fajr);
+    return PRAYERS.filter(prayer =>
+        prayer === 'imsak'
+            ? (prayers.includes(prayer) || isRamadan(day.hijri)) && day.imsak !== day.fajr
+            : prayers.includes(prayer)
+    );
 }
 
 export interface DueNotification {

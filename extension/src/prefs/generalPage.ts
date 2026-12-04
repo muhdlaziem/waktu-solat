@@ -25,7 +25,7 @@ export class GeneralPage extends Adw.PreferencesPage {
 
         const imsakRow = new Adw.SwitchRow({
             title: _('Include Imsak'),
-            subtitle: _('Shortly before Fajr; the end of the pre-dawn meal when fasting'),
+            subtitle: _('Shortly before Fajr; always shown during Ramadan'),
         });
         settings.bind('show-imsak', imsakRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         prayersGroup.add(imsakRow);
