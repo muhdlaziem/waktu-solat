@@ -186,7 +186,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
 - Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources). tsc drops blank lines, so before prettier `eslint -c eslint.dist.config.js --fix dist` puts them back around classes, methods, top-level functions and imports.
 - GObject subclasses: register in a static block, `class X extends Y { static { GObject.registerClass({GTypeName: ...}, this); } }`, as gnome-shell-extensions 51 does. The wrapping form `GObject.registerClass({...}, class extends ...)` types the constructor from the parent's `_init`, so custom constructor arguments fail to typecheck. No decorator libraries.
-- `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --schema=... --podir=...`; verify zip contents.
+- `pack`: `npm run build`, then `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --extra-source=locale --schema=...` → `dist/waktu-solat@muhdlaziem.shell-extension.zip`. `locale/` comes from `build:ext` (not `--podir`), so the zip holds exactly what the dev symlink runs. The zip has no `gschemas.compiled`; `gnome-extensions install` compiles it. Verify zip contents.
 
 ### Pipeline
 
