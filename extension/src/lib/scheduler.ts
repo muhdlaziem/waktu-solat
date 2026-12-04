@@ -13,6 +13,7 @@ import {malaysiaNow, toMytNow} from '../common/clock.ts';
 import type {DataSource} from '../common/source.ts';
 import {nextPrayer, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow, PanelFormat} from '../shared/prayer.ts';
+import {retryDelayMinutes} from '../shared/retry.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer, PrayerDay, ZoneYear} from '../shared/schema.ts';
 import type {Indicator} from './indicator.ts';
@@ -20,7 +21,6 @@ import {noTimesThisYear} from './labels.ts';
 import type {ZoneDetector} from './location.ts';
 import type {Notifier} from './notifier.ts';
 
-const RETRY_DELAYS_MINUTES = [1, 5, 15, 60];
 const PREFETCH_NEXT_YEAR_FROM_DAY = 15;
 
 /**
@@ -167,8 +167,7 @@ export class Scheduler {
         }
 
         this._status = _('Could not load prayer times; retrying');
-        const delay =
-            RETRY_DELAYS_MINUTES[Math.min(this._retryCount, RETRY_DELAYS_MINUTES.length - 1)];
+        const delay = retryDelayMinutes(this._retryCount);
         this._retryCount++;
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._retryId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay * 60, () => {

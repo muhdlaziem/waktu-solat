@@ -11,6 +11,7 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
+import {retryDelayMinutes} from '../shared/retry.ts';
 import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
@@ -26,7 +27,6 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
-const RECONNECT_DELAYS_MINUTES = [1, 5, 15, 60];
 
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 
@@ -274,8 +274,7 @@ export class ZoneDetector {
 
     /** Connects again after 1, 5 and 15 minutes, then every hour, until a fix arrives. */
     _reconnectLater(): void {
-        const delays = RECONNECT_DELAYS_MINUTES;
-        const delay = delays[Math.min(this._reconnectCount, delays.length - 1)];
+        const delay = retryDelayMinutes(this._reconnectCount);
         this._reconnectCount++;
         if (this._reconnectId) GLib.Source.remove(this._reconnectId);
         this._reconnectId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay * 60, () => {

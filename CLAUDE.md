@@ -63,6 +63,7 @@ extension/
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
       prayer.ts        # next-prayer computation from a day list + "now"
+      retry.ts         # retry backoff (1, 5, 15, then 60 minutes) for data and location
   static/              # copied as-is into dist/
     metadata.json
     stylesheet.css
