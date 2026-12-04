@@ -58,6 +58,7 @@ export class ZonePage extends Adw.PreferencesPage {
             title: _('Zone'),
             use_subtitle: true,
             enable_search: true,
+            search_match_mode: Gtk.StringFilterMatchMode.SUBSTRING,
             expression: Gtk.PropertyExpression.new(Gtk.StringObject.$gtype, null, 'string'),
         });
         settings.bind(
@@ -123,7 +124,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         this._codes = zones.map(zone => zone.code);
         this._zoneRow.model = Gtk.StringList.new(
-            zones.map(zone => `${zone.code} · ${zone.districts.join(', ')}`)
+            zones.map(zone => `${zone.code} · ${zone.stateName} · ${zone.districts.join(', ')}`)
         );
         this._selectZone();
         this._zoneRow.connect('notify::selected', () => {
