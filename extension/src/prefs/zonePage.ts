@@ -48,7 +48,10 @@ export class ZonePage extends Adw.PreferencesPage {
         const locationGroup = new Adw.PreferencesGroup({title: _('Location')});
         this.add(locationGroup);
 
-        this._autoRow = new Adw.SwitchRow({title: _('Detect Zone Automatically')});
+        this._autoRow = new Adw.SwitchRow({
+            title: _('Detect Zone Automatically'),
+            use_markup: false,
+        });
         settings.bind('auto-detect', this._autoRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         locationGroup.add(this._autoRow);
 
