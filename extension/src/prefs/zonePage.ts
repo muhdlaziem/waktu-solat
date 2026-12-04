@@ -76,26 +76,6 @@ export class ZonePage extends Adw.PreferencesPage {
         );
         this._zoneGroup.add(this._zoneRow);
 
-        const dataGroup = new Adw.PreferencesGroup({
-            title: _('Data'),
-            description: _('Not affiliated with or endorsed by JAKIM or DOSM.'),
-        });
-        this.add(dataGroup);
-
-        const urlRow = new Adw.EntryRow({
-            title: _('Data URL'),
-            text: settings.get_string('data-base-url'),
-            show_apply_button: true,
-        });
-        urlRow.connect('apply', () => settings.set_string('data-base-url', urlRow.text));
-        dataGroup.add(urlRow);
-        dataGroup.add(new Adw.ActionRow({title: _('Prayer times: JAKIM e-solat')}));
-        dataGroup.add(
-            new Adw.ActionRow({
-                title: _('Zone boundaries: DOSM (Open Data Licence), geoBoundaries (CC BY 4.0)'),
-            })
-        );
-
         this._settingsHandlerIds = [
             settings.connect('changed::last-detected', () => this._showLastDetected()),
             settings.connect('changed::zone', () => this._selectZone()),
