@@ -21,6 +21,7 @@ pipeline/
   corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
+  sync-data.ts         # copies the latest year's zones.json/zones.geojson into extension/static/data/
   files.ts             # shared paths and JSON helpers
   mapshaper.d.ts       # types for the one mapshaper call we use
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared
@@ -45,16 +46,20 @@ extension/
       scheduler.ts     # timers, refetch triggers (uses shared/prayer.ts)
       notifier.ts      # MessageTray source + prayer notifications
       location.ts      # GeoClue one-shot
+      labels.ts        # translated prayer names, Hijri month names
     prefs/             # prefs process only (Gtk, Adw; never St/Clutter/Meta/Shell)
       generalPage.ts
       zonePage.ts
     common/            # used by BOTH processes: Gio/GLib/Soup only, never St/Clutter/Gtk/Gdk/Adw
       source.ts        # fetch chain: cache → Pages → e-solat direct → stale cache; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
+      http.ts          # Soup 3 JSON request helper
       cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
+      clock.ts         # current time in Malaysia (fixed UTC+8)
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
       schema.ts        # types for the v1 data contract
+      esolatApi.ts     # e-solat endpoint, query and year range (pipeline + direct client)
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
       prayer.ts        # next-prayer computation from a day list + "now"
@@ -66,9 +71,10 @@ extension/
     data/zones.geojson # bundled fallback, latest year (synced from pipeline output)
   ambient.d.ts
   tsconfig.json
-po/                    # ms.po; compiled into locale/ by gnome-extensions pack
+po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
 dist/waktu-solat@muhdlaziem/  # build output = what gets installed / packed (gitignored)
-package.json           # scripts: typecheck, test, lint, build, build:ext, pipeline, zones, validate, pack, install-ext, sync-data, pot
+eslint.dist.config.js  # build:ext only: restores blank lines in dist/ (padding rules, --fix)
+package.json           # scripts: typecheck, test, lint, build, build:ext, build:locale, pipeline, zones, validate, pack, install-ext, sync-data, pot
 ```
 
 `shared/` lives inside `extension/src/` because tsc keeps relative import paths as written: a top-level `shared/` could not compile to `dist/shared/` with `extension.js` at the dist root.
@@ -178,9 +184,9 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 - `extension/tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `erasableSyntaxOnly`, `sourceMap` false, `removeComments` false, `rootDir` `extension/src`, `outDir` `dist/waktu-solat@muhdlaziem/` (shared/ compiles into `dist/.../shared/`, so the zip is self-contained).
 - Imports use `.ts` extensions in TS source (`import { x } from './lib/zones.ts'`) with `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`: Node's type stripping needs the real file name, and tsc rewrites them to `.js` in output.
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
-- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources).
-- GObject subclasses: use `GObject.registerClass({ GTypeName: ... }, class extends ...)` as in plain GJS. No decorator libraries.
-- `pack`: `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --schema=... --podir=...`; verify zip contents.
+- Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources). tsc drops blank lines, so before prettier `eslint -c eslint.dist.config.js --fix dist` puts them back around classes, methods, top-level functions and imports.
+- GObject subclasses: register in a static block, `class X extends Y { static { GObject.registerClass({GTypeName: ...}, this); } }`, as gnome-shell-extensions 51 does. The wrapping form `GObject.registerClass({...}, class extends ...)` types the constructor from the parent's `_init`, so custom constructor arguments fail to typecheck. No decorator libraries.
+- `pack`: `npm run build`, then `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --extra-source=locale --schema=...` → `dist/waktu-solat@muhdlaziem.shell-extension.zip`. `locale/` comes from `build:ext` (not `--podir`), so the zip holds exactly what the dev symlink runs. The zip has no `gschemas.compiled`; `gnome-extensions install` compiles it. Verify zip contents.
 
 ### Pipeline
 
@@ -204,11 +210,11 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`).
+3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
-Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December.
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
 
@@ -229,7 +235,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Schema id `org.gnome.shell.extensions.waktu-solat`, path `/org/gnome/shell/extensions/waktu-solat/`, file `schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml`.
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
-  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x)
+  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; -1 = last detection failed, so that writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
   - `notify` (b, true), `notify-before-minutes` (i, 0)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)
@@ -238,9 +244,10 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 ### Scheduler
 
 - Countdown has minute precision (`h:mm`). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
-- Build times as `GLib.DateTime` in `Asia/Kuala_Lumpur`, not system TZ.
+- Build times as `GLib.DateTime` in Malaysia time, not system TZ: `common/clock.ts` uses a fixed UTC+8 offset (Malaysia has had no DST since 1982).
 - Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
+- The same entries are listed, counted down to and notified: fajr, syuruk, dhuhr, asr, maghrib, isha, plus imsak and dhuha when their settings are on.
 
 ### Idioms and EGO compliance (mandatory)
 
@@ -317,6 +324,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 
 - `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem` → `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
+- Scripted check without touching the real session: point `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at scratch dirs (symlink the dist into `$XDG_DATA_HOME/gnome-shell/extensions/`), then `dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display <name> --virtual-monitor 1280x800`. A throwaway helper extension that sets `global.context.unsafe_mode = true` allows `org.gnome.Shell.Eval` and `org.gnome.Shell.Screenshot` over that private bus. Never enable unsafe mode in a real session.
 - Logs: `journalctl -f -o cat /usr/bin/gnome-shell`. Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem`.
 - Pure logic lives in `extension/src/shared/` → `node --test tests/`. Anything touching GJS APIs stays outside shared/.
 

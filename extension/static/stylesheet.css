@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+
+/* Prayer times are information, not actions: keep them at full contrast. */
+.waktu-solat-prayer:insensitive {
+    color: inherit;
+}

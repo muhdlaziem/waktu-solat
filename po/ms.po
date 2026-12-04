@@ -1,0 +1,267 @@
+# Malay translation for Waktu Solat.
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: waktu-solat\n"
+"Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
+"POT-Creation-Date: 2026-12-04 15:36+0800\n"
+"PO-Revision-Date: 2026-12-04 15:36+0800\n"
+"Last-Translator: \n"
+"Language-Team: none\n"
+"Language: ms\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. Translators: prayer name and time left, e.g. "Asr in 1:23"
+#: extension/src/lib/indicator.ts:42
+#, javascript-format
+msgid "%s in %s"
+msgstr "%s dalam %s"
+
+#. Translators: menu date, see https://docs.gtk.org/glib/method.DateTime.format.html
+#: extension/src/lib/indicator.ts:48
+msgid "%A, %-d %B %Y"
+msgstr "%A, %-d %B %Y"
+
+#: extension/src/lib/indicator.ts:89
+msgid "Prayer Times"
+msgstr "Waktu Solat"
+
+#: extension/src/lib/indicator.ts:103
+msgid "Settings"
+msgstr "Tetapan"
+
+#: extension/src/lib/indicator.ts:110 extension/src/lib/notifier.ts:43
+#, javascript-format
+msgid "Zone %s"
+msgstr "Zon %s"
+
+#: extension/src/lib/indicator.ts:114
+#, javascript-format
+msgid "Qibla %s"
+msgstr "Kiblat %s"
+
+#: extension/src/lib/labels.ts:12
+msgid "Imsak"
+msgstr "Imsak"
+
+#: extension/src/lib/labels.ts:13
+msgid "Fajr"
+msgstr "Subuh"
+
+#: extension/src/lib/labels.ts:14
+msgid "Sunrise"
+msgstr "Syuruk"
+
+#: extension/src/lib/labels.ts:15
+msgid "Dhuha"
+msgstr "Dhuha"
+
+#: extension/src/lib/labels.ts:16
+msgid "Dhuhr"
+msgstr "Zohor"
+
+#: extension/src/lib/labels.ts:17
+msgid "Asr"
+msgstr "Asar"
+
+#: extension/src/lib/labels.ts:18
+msgid "Maghrib"
+msgstr "Maghrib"
+
+#: extension/src/lib/labels.ts:19
+msgid "Isha"
+msgstr "Isyak"
+
+#: extension/src/lib/labels.ts:25
+#, javascript-format
+msgid "No %d prayer times for zone %s yet"
+msgstr "Waktu solat %d bagi zon %s belum ada"
+
+#: extension/src/lib/labels.ts:32
+msgid "Muharram"
+msgstr "Muharam"
+
+#: extension/src/lib/labels.ts:33
+msgid "Safar"
+msgstr "Safar"
+
+#: extension/src/lib/labels.ts:34
+msgid "Rabi al-Awwal"
+msgstr "Rabiulawal"
+
+#: extension/src/lib/labels.ts:35
+msgid "Rabi al-Thani"
+msgstr "Rabiulakhir"
+
+#: extension/src/lib/labels.ts:36
+msgid "Jumada al-Ula"
+msgstr "Jamadilawal"
+
+#: extension/src/lib/labels.ts:37
+msgid "Jumada al-Akhirah"
+msgstr "Jamadilakhir"
+
+#: extension/src/lib/labels.ts:38
+msgid "Rajab"
+msgstr "Rejab"
+
+#: extension/src/lib/labels.ts:39
+msgid "Shaban"
+msgstr "Syaaban"
+
+#: extension/src/lib/labels.ts:40
+msgid "Ramadan"
+msgstr "Ramadan"
+
+#: extension/src/lib/labels.ts:41
+msgid "Shawwal"
+msgstr "Syawal"
+
+#: extension/src/lib/labels.ts:42
+msgid "Dhu al-Qadah"
+msgstr "Zulkaedah"
+
+#: extension/src/lib/labels.ts:43
+msgid "Dhu al-Hijjah"
+msgstr "Zulhijah"
+
+#: extension/src/lib/notifier.ts:45
+#, javascript-format
+msgid "In %d minute"
+msgid_plural "In %d minutes"
+msgstr[0] "%d minit lagi"
+
+#: extension/src/lib/notifier.ts:66
+msgid "Choose your zone in the Waktu Solat settings."
+msgstr "Pilih zon anda dalam tetapan Waktu Solat."
+
+#: extension/src/lib/notifier.ts:81
+msgid "Waktu Solat"
+msgstr "Waktu Solat"
+
+#: extension/src/lib/scheduler.ts:169
+msgid "Could not load prayer times; retrying"
+msgstr "Tidak dapat memuatkan waktu solat; mencuba semula"
+
+#: extension/src/prefs/generalPage.ts:21
+msgid "General"
+msgstr "Umum"
+
+#: extension/src/prefs/generalPage.ts:23
+msgid "Top Bar"
+msgstr "Bar Atas"
+
+#: extension/src/prefs/generalPage.ts:27
+msgid "Show"
+msgstr "Papar"
+
+#: extension/src/prefs/generalPage.ts:29
+msgid "Next prayer and time left"
+msgstr "Solat dan baki masa"
+
+#: extension/src/prefs/generalPage.ts:30
+msgid "Next prayer and its time"
+msgstr "Solat dan waktunya"
+
+#: extension/src/prefs/generalPage.ts:31
+msgid "Time left only"
+msgstr "Baki masa sahaja"
+
+#: extension/src/prefs/generalPage.ts:41
+msgid "Include Imsak"
+msgstr "Sertakan Imsak"
+
+#: extension/src/prefs/generalPage.ts:42
+msgid "Shortly before Fajr; the end of the pre-dawn meal when fasting"
+msgstr "Sejurus sebelum Subuh; waktu berhenti bersahur ketika berpuasa"
+
+#: extension/src/prefs/generalPage.ts:48
+msgid "Include Dhuha"
+msgstr "Sertakan Dhuha"
+
+#: extension/src/prefs/generalPage.ts:49
+msgid "Mid-morning, after sunrise"
+msgstr "Pertengahan pagi, selepas syuruk"
+
+#: extension/src/prefs/generalPage.ts:54
+msgid "Notifications"
+msgstr "Pemberitahuan"
+
+#: extension/src/prefs/generalPage.ts:57
+msgid "Notify at Prayer Times"
+msgstr "Beritahu pada Waktu Solat"
+
+#: extension/src/prefs/generalPage.ts:62
+msgid "Minutes Before"
+msgstr "Minit Sebelum"
+
+#: extension/src/prefs/generalPage.ts:63
+msgid "0 notifies at the prayer time itself"
+msgstr "0 memberitahu tepat pada waktu solat"
+
+#: extension/src/prefs/zonePage.ts:32 extension/src/prefs/zonePage.ts:51
+#: extension/src/prefs/zonePage.ts:55
+msgid "Zone"
+msgstr "Zon"
+
+#: extension/src/prefs/zonePage.ts:35
+msgid "Location"
+msgstr "Lokasi"
+
+#: extension/src/prefs/zonePage.ts:39
+msgid "Detect Zone Automatically"
+msgstr "Kesan Zon Secara Automatik"
+
+#: extension/src/prefs/zonePage.ts:40
+msgid "Uses Location Services once a day"
+msgstr "Menggunakan Perkhidmatan Lokasi sekali sehari"
+
+#: extension/src/prefs/zonePage.ts:45
+msgid "Detect Now"
+msgstr "Kesan Sekarang"
+
+#: extension/src/prefs/zonePage.ts:46
+msgid "Detect"
+msgstr "Kesan"
+
+#: extension/src/prefs/zonePage.ts:69
+msgid "Data"
+msgstr "Data"
+
+#: extension/src/prefs/zonePage.ts:70
+msgid "Not affiliated with or endorsed by JAKIM or DOSM."
+msgstr "Tidak bergabung dengan atau disokong oleh JAKIM atau DOSM."
+
+#: extension/src/prefs/zonePage.ts:75
+msgid "Data URL"
+msgstr "URL Data"
+
+#: extension/src/prefs/zonePage.ts:81
+msgid "Prayer times: JAKIM e-solat"
+msgstr "Waktu solat: JAKIM e-solat"
+
+#: extension/src/prefs/zonePage.ts:84
+msgid "Zone boundaries: DOSM (Open Data Licence), geoBoundaries (CC BY 4.0)"
+msgstr "Sempadan zon: DOSM (Lesen Data Terbuka), geoBoundaries (CC BY 4.0)"
+
+#: extension/src/prefs/zonePage.ts:103
+msgid "Not detected yet"
+msgstr "Belum dikesan"
+
+#: extension/src/prefs/zonePage.ts:105
+msgid "Could not detect; are Location Services on?"
+msgstr "Tidak dapat mengesan; adakah Perkhidmatan Lokasi dihidupkan?"
+
+#: extension/src/prefs/zonePage.ts:107
+#, javascript-format
+msgid "Last detected %s"
+msgstr "Terakhir dikesan %s"
+
+#: extension/src/prefs/zonePage.ts:140
+#, javascript-format
+msgid "%s has no prayer times this year; choose another zone."
+msgstr "%s tiada waktu solat tahun ini; pilih zon lain."

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.waktu-solat" path="/org/gnome/shell/extensions/waktu-solat/">
+    <key name="zone" type="s">
+      <default>'WLY01'</default>
+      <summary>JAKIM prayer time zone code</summary>
+    </key>
+    <key name="auto-detect" type="b">
+      <default>false</default>
+      <summary>Detect the zone from the current location</summary>
+    </key>
+    <key name="last-detected" type="x">
+      <default>0</default>
+      <summary>Unix time of the last location detection</summary>
+      <description>Set to 0 to detect again now. -1 means the last detection failed.</description>
+    </key>
+    <key name="notify" type="b">
+      <default>true</default>
+      <summary>Show a notification at each prayer time</summary>
+    </key>
+    <key name="notify-before-minutes" type="i">
+      <range min="0" max="60"/>
+      <default>0</default>
+      <summary>Minutes before the prayer time to notify</summary>
+    </key>
+    <key name="show-imsak" type="b">
+      <default>false</default>
+      <summary>Include imsak</summary>
+    </key>
+    <key name="show-dhuha" type="b">
+      <default>false</default>
+      <summary>Include dhuha</summary>
+    </key>
+    <key name="panel-format" type="s">
+      <choices>
+        <choice value="name-countdown"/>
+        <choice value="name-time"/>
+        <choice value="countdown"/>
+      </choices>
+      <default>'name-countdown'</default>
+      <summary>What the top bar shows</summary>
+    </key>
+    <key name="data-base-url" type="s">
+      <default>'https://muhdlaziem.github.io/waktu-solat/v1/'</default>
+      <summary>Base URL of the published prayer time data</summary>
+    </key>
+  </schema>
+</schemalist>

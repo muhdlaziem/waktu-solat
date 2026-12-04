@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
+import Gio from 'gi://Gio';
+import Soup from 'gi://Soup?version=3.0';
+
+import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
+import {isCancelled, readCache, writeCache} from './cache.ts';
+import {fetchEsolatYear} from './esolat.ts';
+import {HttpError, sendJson} from './http.ts';
+
+const USER_AGENT = 'waktu-solat-gnome-extension (+https://github.com/muhdlaziem/waktu-solat)';
+const REQUEST_TIMEOUT_SECONDS = 30;
+const MAX_CACHE_AGE_SECONDS = 7 * 24 * 60 * 60;
+
+export type YearFileName = 'zones.json' | 'zones.geojson';
+
+/**
+ * Prayer times and zone files, from a local cache refreshed weekly from the published data.
+ * Every request takes the caller's cancellable; destroy() aborts the HTTP session.
+ */
+export class DataSource {
+    _settings: Gio.Settings;
+    _session: Soup.Session;
+
+    constructor(settings: Gio.Settings) {
+        this._settings = settings;
+        this._session = new Soup.Session({
+            user_agent: USER_AGENT,
+            timeout: REQUEST_TIMEOUT_SECONDS,
+        });
+    }
+
+    destroy(): void {
+        this._session.abort();
+    }
+
+    /**
+     * The published file. When Pages has none, e-solat, unless Pages' zone list for the year
+     * leaves the zone out: then e-solat has nothing either, and asking on every refresh is
+     * wasted load on it.
+     */
+    getZoneYear(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        return this._cached(`${year}-${zone}.json`, cancellable, async () => {
+            const published = await this._fetchPublishedZoneYear(zone, year, cancellable);
+            if (published || (await this.isRetired(zone, year, cancellable))) return published;
+            return this._fetchFromEsolat(zone, year, cancellable);
+        });
+    }
+
+    /** Cache and Pages only, for prefetching a year that may not be published yet. */
+    getPublishedZoneYear(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        return this._cached(`${year}-${zone}.json`, cancellable, () =>
+            this._fetchPublishedZoneYear(zone, year, cancellable)
+        );
+    }
+
+    /** True when the published zone list for `year` exists and leaves `zone` out. */
+    async isRetired(zone: string, year: number, cancellable: Gio.Cancellable): Promise<boolean> {
+        const zones = await this.getYearFile<ZoneInfo[]>(year, 'zones.json', cancellable);
+        return zones !== null && !zones.some(info => info.code === zone);
+    }
+
+    getYearFile<T>(
+        year: number,
+        name: YearFileName,
+        cancellable: Gio.Cancellable
+    ): Promise<T | null> {
+        return this._cached(`${year}-${name}`, cancellable, () =>
+            this._fetchPublished<T>(`${year}/${name}`, cancellable)
+        );
+    }
+
+    /** A cache younger than a week, else `fetch` (cached on success), else a cache of any age. */
+    async _cached<T>(
+        cacheName: string,
+        cancellable: Gio.Cancellable,
+        fetch: () => Promise<T | null>
+    ): Promise<T | null> {
+        const cached = await readCache<T>(cacheName, cancellable);
+        if (cached && cached.ageSeconds < MAX_CACHE_AGE_SECONDS) return cached.data;
+
+        const fetched = await fetch();
+        if (!fetched) return cached?.data ?? null;
+        await writeCache(cacheName, fetched, cancellable);
+        return fetched;
+    }
+
+    async _fetchPublishedZoneYear(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        const file = await this._fetchPublished<ZoneYear>(`${year}/${zone}.json`, cancellable);
+        return file?.zone === zone && file.year === year ? file : null;
+    }
+
+    async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {
+        const baseUrl = this._settings.get_string('data-base-url');
+        const url = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${path}`;
+        try {
+            return await sendJson<T>(this._session, Soup.Message.new('GET', url), cancellable);
+        } catch (error) {
+            if (isCancelled(error)) throw error;
+            if (!(error instanceof HttpError && error.status === Soup.Status.NOT_FOUND))
+                console.warn(`Could not fetch ${url}: ${error}`);
+            return null;
+        }
+    }
+
+    async _fetchFromEsolat(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        try {
+            return await fetchEsolatYear(this._session, zone, year, cancellable);
+        } catch (error) {
+            if (isCancelled(error)) throw error;
+            console.warn(`Could not fetch ${zone} ${year} from e-solat: ${error}`);
+            return null;
+        }
+    }
+}

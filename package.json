@@ -11,10 +11,17 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "lint": "eslint .",
     "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
+    "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
+    "build": "npm run typecheck && npm run build:ext",
+    "build:ext": "rm -rf dist && tsc -p extension && cp -r extension/static/. dist/waktu-solat@muhdlaziem/ && glib-compile-schemas dist/waktu-solat@muhdlaziem/schemas && npm run --silent build:locale && eslint -c eslint.dist.config.js --fix dist && prettier --ignore-path .prettierignore --log-level warn --write \"dist/waktu-solat@muhdlaziem/**/*.js\"",
+    "build:locale": "for po in po/*.po; do dir=dist/waktu-solat@muhdlaziem/locale/$(basename $po .po)/LC_MESSAGES && mkdir -p $dir && msgfmt --check -o $dir/waktu-solat@muhdlaziem.mo $po || exit 1; done",
+    "pack": "npm run build && gnome-extensions pack dist/waktu-solat@muhdlaziem --force --out-dir=dist --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --extra-source=locale --schema=schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml",
+    "install-ext": "npm run build:ext && mkdir -p ~/.local/share/gnome-shell/extensions && ln -sfn \"$PWD/dist/waktu-solat@muhdlaziem\" ~/.local/share/gnome-shell/extensions/",
+    "pot": "xgettext --language=TypeScript --from-code=UTF-8 --keyword=_ --keyword=ngettext:1,2 --add-comments=Translators --package-name=waktu-solat --msgid-bugs-address=https://github.com/muhdlaziem/waktu-solat/issues -o po/waktu-solat@muhdlaziem.pot $(find extension/src -name '*.ts' | sort) && msgmerge --quiet --update --backup=none po/ms.po po/waktu-solat@muhdlaziem.pot",
     "pipeline": "node pipeline/fetch.ts",
     "zones": "node pipeline/build-zones.ts",
     "validate": "node pipeline/validate.ts",
-    "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\""
+    "sync-data": "node pipeline/sync-data.ts"
   },
   "devDependencies": {
     "@girs/geoclue-2.0": "^5.6.0",
