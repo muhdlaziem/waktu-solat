@@ -52,6 +52,7 @@ extension/
     common/            # used by BOTH processes: Gio/GLib/Soup only, never St/Clutter/Gtk/Gdk/Adw
       source.ts        # fetch chain: cache → Pages → e-solat direct → stale cache; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
+      http.ts          # Soup 3 JSON request helper
       cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
