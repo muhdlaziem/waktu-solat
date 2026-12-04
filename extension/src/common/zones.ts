@@ -5,8 +5,8 @@
 
 import type Gio from 'gi://Gio';
 
-import {findZone, indexZones} from '../shared/pip.ts';
-import type {Position, ZoneCollection, ZoneInfo, ZoneProperties} from '../shared/schema.ts';
+import {indexZones, zonesWithin} from '../shared/pip.ts';
+import type {Position, ZoneCollection, ZoneInfo} from '../shared/schema.ts';
 import {readJsonFile} from './cache.ts';
 import type {DataSource, YearFileName} from './source.ts';
 
@@ -27,14 +27,15 @@ export class ZoneData {
         return this._load<ZoneInfo[]>(year, 'zones.json', cancellable);
     }
 
-    /** The zone at `point`, or null when no zone contains it or lies within 20 km. */
+    /** The codes of the zones within `accuracyKm` of `point` (see zonesWithin). */
     async locate(
         year: number,
         point: Position,
+        accuracyKm: number,
         cancellable: Gio.Cancellable
-    ): Promise<ZoneProperties | null> {
+    ): Promise<(string | null)[]> {
         const zones = await this._load<ZoneCollection>(year, 'zones.geojson', cancellable);
-        return findZone(indexZones(zones), point);
+        return zonesWithin(indexZones(zones), point, accuracyKm);
     }
 
     async _load<T>(year: number, name: YearFileName, cancellable: Gio.Cancellable): Promise<T> {

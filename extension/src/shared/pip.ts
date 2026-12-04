@@ -5,7 +5,7 @@
 
 import type {PolygonCoordinates, Position, Ring, ZoneCollection, ZoneProperties} from './schema.ts';
 
-const KM_PER_DEGREE_LAT = 110.574;
+export const KM_PER_DEGREE_LAT = 110.574;
 const KM_PER_DEGREE_LON_AT_EQUATOR = 111.32;
 const NEAREST_LIMIT_KM = 20;
 
@@ -42,7 +42,13 @@ export function indexZones(collection: ZoneCollection): IndexedZone[] {
     });
 }
 
-function bboxContains(bbox: BBox, [lon, lat]: Position, marginLon = 0, marginLat = 0): boolean {
+export function kmPerDegreeLonAt(lat: number): number {
+    return KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((lat * Math.PI) / 180);
+}
+
+function bboxContains(bbox: BBox, [lon, lat]: Position, marginKm = 0): boolean {
+    const marginLon = marginKm / kmPerDegreeLonAt(lat);
+    const marginLat = marginKm / KM_PER_DEGREE_LAT;
     return (
         lon >= bbox.minLon - marginLon &&
         lon <= bbox.maxLon + marginLon &&
@@ -70,7 +76,7 @@ export function polygonContains([outer, ...holes]: PolygonCoordinates, point: Po
 
 /** Distance in km from `point` to segment a-b, on a flat projection centred on `point`. */
 function segmentDistanceKm(point: Position, a: Position, b: Position): number {
-    const kmPerDegreeLon = KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((point[1] * Math.PI) / 180);
+    const kmPerDegreeLon = kmPerDegreeLonAt(point[1]);
     const ax = (a[0] - point[0]) * kmPerDegreeLon;
     const ay = (a[1] - point[1]) * KM_PER_DEGREE_LAT;
     const bx = (b[0] - point[0]) * kmPerDegreeLon;
@@ -108,13 +114,10 @@ export function findZone(
     );
     if (hit) return hit.properties;
 
-    const marginLat = limitKm / KM_PER_DEGREE_LAT;
-    const marginLon =
-        limitKm / (KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((point[1] * Math.PI) / 180));
     let nearest: ZoneProperties | null = null;
     let nearestKm = limitKm;
     for (const zone of zones) {
-        if (!bboxContains(zone.bbox, point, marginLon, marginLat)) continue;
+        if (!bboxContains(zone.bbox, point, limitKm)) continue;
         const distanceKm = edgeDistanceKm(zone, point);
         if (distanceKm <= nearestKm) {
             nearest = zone.properties;
@@ -122,4 +125,27 @@ export function findZone(
         }
     }
     return nearest;
+}
+
+/**
+ * The codes of the zones a location known only to within `radiusKm` of `point` could be in:
+ * the zone `findZone` picks first, then every other code with an edge within `radiusKm`.
+ * Empty when `findZone` finds nothing.
+ */
+export function zonesWithin(
+    zones: readonly IndexedZone[],
+    point: Position,
+    radiusKm: number
+): (string | null)[] {
+    const found = findZone(zones, point);
+    if (!found) return [];
+
+    const codes = new Set([found.jakim_code]);
+    for (const zone of zones) {
+        const code = zone.properties.jakim_code;
+        if (codes.has(code)) continue;
+        if (!bboxContains(zone.bbox, point, radiusKm)) continue;
+        if (edgeDistanceKm(zone, point) <= radiusKm) codes.add(code);
+    }
+    return [...codes];
 }
