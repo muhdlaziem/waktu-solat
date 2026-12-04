@@ -21,7 +21,7 @@ pipeline/
   corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
-  sync-data.ts         # copies the latest year's zones.json/zones.geojson into extension/static/data/
+  sync-data.ts         # copies each published year's zones.json/zones.geojson into extension/static/data/<year>/
   files.ts             # shared paths and JSON helpers
   mapshaper.d.ts       # types for the one mapshaper call we use
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared
@@ -67,8 +67,8 @@ extension/
     metadata.json
     stylesheet.css
     schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml
-    data/zones.json    # bundled fallback, latest year (synced from pipeline output)
-    data/zones.geojson # bundled fallback, latest year (synced from pipeline output)
+    data/<year>/zones.json    # bundled fallback, each year published at build time (synced from pipeline output)
+    data/<year>/zones.geojson # bundled fallback, each year published at build time (synced from pipeline output)
   ambient.d.ts
   tsconfig.json
 po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
@@ -214,7 +214,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
-Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy of that year (every year published at build time) is the fallback; another year's copy is never used, since zones change between years. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
 
@@ -306,7 +306,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
 
 **Packaging**
-- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/zones.json`, `data/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
+- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/<year>/zones.json`, `data/<year>/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
 - License: GPL-2.0-or-later (`LICENSE` at repo root, SPDX header in each source file). Attribute any code adapted from other extensions.
 - No JAKIM or government logos/branding. Plain-text data attribution ("Data: JAKIM e-solat", "Zone boundaries: DOSM, geoBoundaries") is fine; never imply official endorsement.
 - No telemetry, no analytics, no user data sent anywhere. The only outbound requests are data fetches.
