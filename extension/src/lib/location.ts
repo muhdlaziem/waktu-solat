@@ -18,8 +18,6 @@ const DESKTOP_ID = 'org.gnome.Shell';
 const ACCURACY = Geoclue.AccuracyLevel.STREET;
 const TIMEOUT_SECONDS = 15;
 const DETECT_INTERVAL_SECONDS = 24 * 60 * 60;
-/** `last-detected` after a failed detection, so that setting it to 0 always signals a change. */
-const DETECTION_FAILED = -1;
 
 function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
     return new Promise((resolve, reject) => {
@@ -48,7 +46,8 @@ async function currentFix(cancellable: Gio.Cancellable): Promise<Fix> {
 
 /**
  * Sets the zone from the current location: on creation and when auto-detect is turned on, if
- * the last detection is over a day old, and whenever `last-detected` is set to 0 ("Detect now").
+ * the last attempt, failed or not, is over a day old, and whenever `last-detected` is set to 0
+ * ("Detect now").
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -79,7 +78,8 @@ export class ZoneDetector {
     }
 
     detectIfDue(): void {
-        const elapsed = unixNow() - this._settings.get_int64('last-detected');
+        const lastAttempt = Math.abs(this._settings.get_int64('last-detected'));
+        const elapsed = unixNow() - lastAttempt;
         if (this._settings.get_boolean('auto-detect') && elapsed > DETECT_INTERVAL_SECONDS)
             this.detect();
     }
@@ -95,7 +95,7 @@ export class ZoneDetector {
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
             this._timeoutId = 0;
             console.warn('Location lookup timed out');
-            this._settings.set_int64('last-detected', DETECTION_FAILED);
+            this._recordFailure();
             cancellable.cancel();
             return GLib.SOURCE_REMOVE;
         });
@@ -107,7 +107,7 @@ export class ZoneDetector {
             if (zones.length > 1) {
                 const codes = zones.map(zone => zone.jakim_code ?? 'unpublished').join(', ');
                 console.warn(`Location accurate only to ${Math.round(accuracyKm)} km (${codes})`);
-                this._settings.set_int64('last-detected', DETECTION_FAILED);
+                this._recordFailure();
                 return;
             }
             const [zone] = zones;
@@ -116,11 +116,19 @@ export class ZoneDetector {
         } catch (error) {
             if (isCancelled(error)) return;
             console.warn(`Could not detect the zone: ${error}`);
-            this._settings.set_int64('last-detected', DETECTION_FAILED);
+            this._recordFailure();
         } finally {
             if (this._timeoutId) GLib.Source.remove(this._timeoutId);
             this._timeoutId = 0;
             this._cancellable = null;
         }
+    }
+
+    /**
+     * Stores minus the time of the attempt: retried after a day like a success, and never 0, so
+     * that "Detect now" setting 0 always signals a change.
+     */
+    _recordFailure(): void {
+        this._settings.set_int64('last-detected', -unixNow());
     }
 }

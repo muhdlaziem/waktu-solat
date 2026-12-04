@@ -228,7 +228,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 
 - `import Geoclue from 'gi://Geoclue?version=2.0'`, `Geoclue.Simple.new(...)` async, accuracy `STREET`. CITY is GeoIP only (±25 km), too rough for district-sized zones. At STREET GeoClue looks up nearby Wi-Fi access points with its configured service (BeaconDB by default, set in `/etc/geoclue/geoclue.conf`); the extension itself sends the location nowhere. Where that service has no coverage the answer is still GeoIP, which the accuracy check rejects.
 - Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
-- One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and last detection > 24h, on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
+- One-shot: coords → zone → GSettings → release client. Runs on enable if `auto-detect` and the last attempt, failed or not, is > 24h old (so a user whose location is off or too rough is not looked up on every unlock), on year rollover, and when `last-detected` is set to 0: prefs "Detect now" does that, and the extension watches the key.
 - Any failure (missing, denied, 15s timeout, too imprecise) → keep existing zone, log once.
 
 ### Settings (GSettings)
@@ -236,7 +236,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Schema id `org.gnome.shell.extensions.waktu-solat`, path `/org/gnome/shell/extensions/waktu-solat/`, file `schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml`.
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
-  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; -1 = last detection failed, so that writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
+  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; negative = minus the time of a failed detection, so that retries wait a day and writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
   - `notify` (b, true), `notify-before-minutes` (i, 0)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)
