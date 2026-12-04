@@ -8,6 +8,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {isCancelled} from '../common/cache.ts';
+import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
@@ -170,6 +171,7 @@ export class ZoneDetector {
     _settings: Gio.Settings;
     _locationSettings: Gio.Settings;
     _zoneData: ZoneData;
+    _logger: Logger;
     _client: LocationClient | null = null;
     /** The zone check in flight; disconnecting cancels it, so that it cannot set the zone later. */
     _checkCancellable: Gio.Cancellable | null = null;
@@ -178,10 +180,11 @@ export class ZoneDetector {
     _reconnectId = 0;
     _reconnectCount = 0;
 
-    constructor(settings: Gio.Settings, zoneData: ZoneData) {
+    constructor(settings: Gio.Settings, zoneData: ZoneData, logger: Logger) {
         this._settings = settings;
         this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
         this._zoneData = zoneData;
+        this._logger = logger;
         this._settings.connectObject(
             'changed::auto-detect',
             () => this._sync(),
@@ -240,7 +243,7 @@ export class ZoneDetector {
     _connect(): void {
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
             this._timeoutId = 0;
-            console.warn(`No location after ${TIMEOUT_SECONDS} s`);
+            this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
             this._recordFailure();
             return GLib.SOURCE_REMOVE;
         });
@@ -259,7 +262,7 @@ export class ZoneDetector {
     }
 
     _onError(error: unknown): void {
-        console.warn(`Could not get the location: ${error}`);
+        this._logger.warn(`Could not get the location: ${error}`);
         this._recordFailure();
         this._disconnect();
         if (this.isFollowing()) this._reconnectLater();
@@ -302,7 +305,7 @@ export class ZoneDetector {
             const codes = zonesWithin(zones, point, accuracyKm);
             if (codes.length > 1) {
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
-                console.warn(
+                this._logger.warn(
                     `Location accurate only to ${Math.round(accuracyKm)} km (${candidates})`
                 );
                 this._recordFailure();
@@ -313,7 +316,7 @@ export class ZoneDetector {
             this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
             if (isCancelled(error)) return;
-            console.warn(`Could not detect the zone: ${error}`);
+            this._logger.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
         }
     }

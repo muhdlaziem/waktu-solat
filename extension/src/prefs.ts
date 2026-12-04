@@ -14,8 +14,9 @@ import {ZonePage} from './prefs/zonePage.ts';
 export default class WaktuSolatPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
-        const source = new DataSource(settings);
-        const zonePage = new ZonePage(settings, new ZoneData(source, this.dir));
+        const logger = this.getLogger();
+        const source = new DataSource(settings, logger);
+        const zonePage = new ZonePage(settings, new ZoneData(source, this.dir), logger);
 
         window.add(zonePage);
         window.add(new GeneralPage(settings));

@@ -15,6 +15,9 @@ Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_cont
 
 const CACHE_DIR_NAME = 'waktu-solat@muhdlaziem';
 
+/** The extension's logger (`getLogger()`), which prefixes each message with its name. */
+export type Logger = Pick<Console, 'warn' | 'error'>;
+
 export interface CachedFile<T> {
     data: T;
     ageSeconds: number;
@@ -51,6 +54,7 @@ export async function readJsonFile<T>(file: Gio.File, cancellable: Gio.Cancellab
 /** Returns null when the cache has no such file or it cannot be read. */
 export async function readCache<T>(
     name: string,
+    logger: Logger,
     cancellable: Gio.Cancellable
 ): Promise<CachedFile<T> | null> {
     const file = cacheDir().resolve_relative_path(name);
@@ -67,7 +71,7 @@ export async function readCache<T>(
     } catch (error) {
         if (isCancelled(error)) throw error;
         if (!isIOError(error, Gio.IOErrorEnum.NOT_FOUND))
-            console.warn(`Ignoring unreadable cache file ${file.get_path()}: ${error}`);
+            logger.warn(`Ignoring unreadable cache file ${file.get_path()}: ${error}`);
         return null;
     }
 }
@@ -75,6 +79,7 @@ export async function readCache<T>(
 export async function writeCache(
     name: string,
     data: unknown,
+    logger: Logger,
     cancellable: Gio.Cancellable
 ): Promise<void> {
     const file = cacheDir().resolve_relative_path(name);
@@ -90,6 +95,6 @@ export async function writeCache(
         );
     } catch (error) {
         if (isCancelled(error)) throw error;
-        console.warn(`Could not write cache file ${file.get_path()}: ${error}`);
+        logger.warn(`Could not write cache file ${file.get_path()}: ${error}`);
     }
 }

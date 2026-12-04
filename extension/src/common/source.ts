@@ -10,6 +10,7 @@ import Soup from 'gi://Soup?version=3.0';
 import {isZoneCode} from '../shared/schema.ts';
 import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import {isCancelled, readCache, writeCache} from './cache.ts';
+import type {Logger} from './cache.ts';
 import {fetchEsolatYear} from './esolat.ts';
 import {HttpError, sendJson} from './http.ts';
 
@@ -25,10 +26,12 @@ export type YearFileName = 'zones.json' | 'zones.geojson';
  */
 export class DataSource {
     _settings: Gio.Settings;
+    _logger: Logger;
     _session: Soup.Session;
 
-    constructor(settings: Gio.Settings) {
+    constructor(settings: Gio.Settings, logger: Logger) {
         this._settings = settings;
+        this._logger = logger;
         this._session = new Soup.Session({
             user_agent: USER_AGENT,
             timeout: REQUEST_TIMEOUT_SECONDS,
@@ -98,12 +101,12 @@ export class DataSource {
         fetch: () => Promise<T | null>
     ): Promise<T | null> {
         const cacheName = `${GLib.uri_escape_string(this._baseUrl(), null, false)}/${name}`;
-        const cached = await readCache<T>(cacheName, cancellable);
+        const cached = await readCache<T>(cacheName, this._logger, cancellable);
         if (cached && cached.ageSeconds < MAX_CACHE_AGE_SECONDS) return cached.data;
 
         const fetched = await fetch();
         if (!fetched) return cached?.data ?? null;
-        await writeCache(cacheName, fetched, cancellable);
+        await writeCache(cacheName, fetched, this._logger, cancellable);
         return fetched;
     }
 
@@ -123,7 +126,7 @@ export class DataSource {
         } catch (error) {
             if (isCancelled(error)) throw error;
             if (!(error instanceof HttpError && error.status === Soup.Status.NOT_FOUND))
-                console.warn(`Could not fetch ${url}: ${error}`);
+                this._logger.warn(`Could not fetch ${url}: ${error}`);
             return null;
         }
     }
@@ -142,7 +145,7 @@ export class DataSource {
             return await fetchEsolatYear(this._session, zone, year, cancellable);
         } catch (error) {
             if (isCancelled(error)) throw error;
-            console.warn(`Could not fetch ${zone} ${year} from e-solat: ${error}`);
+            this._logger.warn(`Could not fetch ${zone} ${year} from e-solat: ${error}`);
             return null;
         }
     }
