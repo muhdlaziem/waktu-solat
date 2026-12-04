@@ -11,6 +11,9 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 
+Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
+
+const BUS_NAME = 'org.freedesktop.GeoClue2';
 /** GeoClue lets this desktop ID locate without asking (see /etc/geoclue/geoclue.conf). */
 const DESKTOP_ID = 'org.gnome.Shell';
 /** Wi-Fi positioning; CITY is GeoIP only, about 25 km, which spans several Klang Valley zones. */
@@ -22,23 +25,123 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
 
-function connectGeoclue(cancellable: Gio.Cancellable): Promise<Geoclue.Simple> {
-    return new Promise((resolve, reject) => {
-        Geoclue.Simple.new_with_thresholds(
-            DESKTOP_ID,
-            ACCURACY,
-            0,
-            DISTANCE_THRESHOLD_METRES,
-            cancellable,
-            (_object, result) => {
-                try {
-                    resolve(Geoclue.Simple.new_with_thresholds_finish(result));
-                } catch (error) {
-                    reject(error);
-                }
-            }
-        );
+type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
+
+/** Builds a GeoClue D-Bus proxy, as the generated `*_proxy_new_for_bus()` functions do. */
+function geoclueProxy<T extends Gio.DBusProxy>(
+    Proxy: ProxyClass<T>,
+    objectPath: string,
+    interfaceName: string,
+    cancellable: Gio.Cancellable
+): Promise<T> {
+    const proxy = new Proxy({
+        g_bus_type: Gio.BusType.SYSTEM,
+        g_name: BUS_NAME,
+        g_object_path: objectPath,
+        g_interface_name: `${BUS_NAME}.${interfaceName}`,
     });
+    return new Promise((resolve, reject) => {
+        proxy.init_async(GLib.PRIORITY_DEFAULT, cancellable, (_object, result) => {
+            try {
+                proxy.init_finish(result);
+                resolve(proxy);
+            } catch (error) {
+                reject(error);
+            }
+        });
+    });
+}
+
+/** The object path of a new GeoClue client. Not cancellable: whoever calls it must delete it. */
+function createClient(manager: Geoclue.ManagerProxy): Promise<string> {
+    return new Promise((resolve, reject) => {
+        manager.call_create_client(null, (_manager, result) => {
+            try {
+                const [, path] = manager.call_create_client_finish(result);
+                resolve(path);
+            } catch (error) {
+                reject(error);
+            }
+        });
+    });
+}
+
+/**
+ * A GeoClue client of our own, reporting every location, the first included, until destroyed.
+ * Not Geoclue.Simple: it gets its client with GetClient, which shares one client with all of
+ * Shell (its weather too), and in GJS it drops updates until garbage collection runs.
+ */
+class LocationClient {
+    _onLocation: (location: Geoclue.LocationProxy) => void;
+    _onError: (error: unknown) => void;
+    _cancellable: Gio.Cancellable;
+    _manager: Geoclue.ManagerProxy | null = null;
+    _path: string | null = null;
+    _client: Geoclue.ClientProxy | null = null;
+
+    constructor(
+        onLocation: (location: Geoclue.LocationProxy) => void,
+        onError: (error: unknown) => void
+    ) {
+        this._onLocation = onLocation;
+        this._onError = onError;
+        this._cancellable = new Gio.Cancellable();
+        this._start();
+    }
+
+    destroy(): void {
+        this._client?.disconnectObject(this);
+        this._cancellable.cancel();
+        if (this._path) this._manager!.call_delete_client(this._path, null, null);
+    }
+
+    async _start(): Promise<void> {
+        try {
+            const manager = await geoclueProxy(
+                Geoclue.ManagerProxy,
+                '/org/freedesktop/GeoClue2/Manager',
+                'Manager',
+                this._cancellable
+            );
+            this._manager = manager;
+            const path = await createClient(manager);
+            if (this._cancellable.is_cancelled()) {
+                manager.call_delete_client(path, null, null);
+                return;
+            }
+            this._path = path;
+
+            const client = await geoclueProxy(
+                Geoclue.ClientProxy,
+                path,
+                'Client',
+                this._cancellable
+            );
+            this._client = client;
+            client.desktop_id = DESKTOP_ID;
+            client.requested_accuracy_level = ACCURACY;
+            client.distance_threshold = DISTANCE_THRESHOLD_METRES;
+            client.connectObject(
+                'location-updated',
+                (_client: Geoclue.ClientProxy, _old: string, newPath: string) =>
+                    this._read(newPath),
+                this
+            );
+            await client.call_start(this._cancellable);
+        } catch (error) {
+            if (!this._cancellable.is_cancelled()) this._onError(error);
+        }
+    }
+
+    async _read(path: string): Promise<void> {
+        try {
+            this._onLocation(
+                await geoclueProxy(Geoclue.LocationProxy, path, 'Location', this._cancellable)
+            );
+        } catch (error) {
+            if (!this._cancellable.is_cancelled()) this._onError(error);
+        }
+    }
 }
 
 /**
@@ -52,8 +155,8 @@ export class ZoneDetector {
     _locationSettings: Gio.Settings;
     _zoneData: ZoneData;
     _cancellable: Gio.Cancellable;
-    _connecting: Gio.Cancellable | null = null;
-    _simple: Geoclue.Simple | null = null;
+    _client: LocationClient | null = null;
+    _location: Geoclue.LocationProxy | null = null;
     _timeoutId = 0;
 
     constructor(settings: Gio.Settings, zoneData: ZoneData) {
@@ -85,9 +188,8 @@ export class ZoneDetector {
 
     /** Checks the current location again, e.g. against a new year's zones. */
     recheck(): void {
-        const location = this._simple?.get_location();
-        if (location) this._check(location);
-        else this._sync();
+        if (this._location) this._check(this._location);
+        else if (this._following()) this._sync();
     }
 
     _following(): boolean {
@@ -99,66 +201,53 @@ export class ZoneDetector {
 
     _sync(): void {
         if (!this._following()) this._disconnect();
-        else if (!this._simple && !this._connecting) this._connect();
+        else if (!this._client) this._connect();
     }
 
     _detectNow(): void {
         if (this._following()) this.recheck();
-        else if (!this._connecting) this._connect();
+        else if (!this._client) this._connect();
     }
 
     /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
-    async _connect(): Promise<void> {
-        const cancellable = new Gio.Cancellable();
-        this._connecting = cancellable;
+    _connect(): void {
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
             this._timeoutId = 0;
             console.warn(`No location after ${TIMEOUT_SECONDS} s`);
             this._recordFailure();
             return GLib.SOURCE_REMOVE;
         });
-
-        let simple: Geoclue.Simple;
-        try {
-            simple = await connectGeoclue(cancellable);
-        } catch (error) {
-            if (isCancelled(error)) return; // by _disconnect(), which has cleaned up
-            console.warn(`Could not get the location: ${error}`);
-            this._recordFailure();
-            this._endConnecting();
-            return;
-        }
-
-        this._endConnecting();
-        if (this._following()) {
-            this._simple = simple;
-            simple.connectObject('notify::location', () => this.recheck(), this);
-        } else {
-            simple.get_client()!.call_stop(null, null);
-        }
-        this._check(simple.get_location()!);
+        this._client = new LocationClient(
+            location => this._onLocation(location),
+            error => {
+                console.warn(`Could not get the location: ${error}`);
+                this._recordFailure();
+                this._disconnect();
+            }
+        );
     }
 
-    _endConnecting(): void {
+    _onLocation(location: Geoclue.LocationProxy): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
-        this._connecting = null;
+        if (this._following()) this._location = location;
+        else this._disconnect();
+        this._check(location);
     }
 
     _disconnect(): void {
-        this._connecting?.cancel();
-        this._endConnecting();
-        if (!this._simple) return;
-        this._simple.disconnectObject(this);
-        this._simple.get_client()!.call_stop(null, null);
-        this._simple = null;
+        if (this._timeoutId) GLib.Source.remove(this._timeoutId);
+        this._timeoutId = 0;
+        this._client?.destroy();
+        this._client = null;
+        this._location = null;
     }
 
     /**
      * Keeps the current zone when the location is outside every zone or not coded yet, and
      * when it is too rough to tell zones apart.
      */
-    async _check(location: Geoclue.Location): Promise<void> {
+    async _check(location: Geoclue.LocationProxy): Promise<void> {
         const accuracyKm = location.accuracy / 1000;
         try {
             const codes = await this._zoneData.locate(
