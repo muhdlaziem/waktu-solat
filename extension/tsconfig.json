@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": [],
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "../dist/waktu-solat@muhdlaziem",
+    "sourceMap": false,
+    "removeComments": false,
+    "noEmitOnError": true,
+    "skipLibCheck": true
+  },
+  "include": ["ambient.d.ts", "src"]
+}
