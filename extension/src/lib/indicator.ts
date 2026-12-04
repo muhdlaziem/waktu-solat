@@ -120,7 +120,8 @@ export class Indicator extends PanelMenu.Button {
         setText(this._dateItem, listed && formatDate(listed.day.date));
         setText(this._hijriItem, listed && formatHijri(listed.hijri));
         setText(this._statusItem, state.status);
-        setText(this._bearingItem, state.bearing && _('Qibla %s').format(state.bearing));
+        const bearing = state.bearing?.replace(/\s*\d+″$/, '');
+        setText(this._bearingItem, bearing ? _('Qibla %s').format(bearing) : null);
 
         for (const [prayer, row] of this._rows) {
             row.item.visible = state.prayers.includes(prayer);
