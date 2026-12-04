@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+name: Publish data
+
+on:
+  schedule:
+    - cron: '13 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if a zone file has fewer days than the published one
+        type: boolean
+        default: false
+      zone:
+        description: Only fetch this zone (e.g. WLY01) to test access to e-solat; publishes nothing
+        type: string
+        default: ''
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/**'
+      - 'extension/src/shared/**'
+      - 'package*.json'
+      - '.github/workflows/publish-data.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      - name: Probe one zone
+        if: ${{ inputs.zone }}
+        run: node pipeline/fetch.ts --zone "$ZONE"
+        env:
+          ZONE: ${{ inputs.zone }}
+
+      - name: Fetch prayer times
+        if: ${{ !inputs.zone }}
+        run: npm run pipeline
+      - name: Build zone polygons
+        if: ${{ !inputs.zone }}
+        run: npm run zones
+      - name: Validate
+        if: ${{ !inputs.zone }}
+        run: npm run validate -- ${{ inputs.force && '--force' || '' }}
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !inputs.zone }}
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: ${{ !inputs.zone }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}v1/meta.json
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # GitHub disables scheduled workflows after 60 days without repository activity, and the
+  # data changes only about once a year, so every run re-enables this workflow instead.
+  keepalive:
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish-data.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

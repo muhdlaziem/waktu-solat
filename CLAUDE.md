@@ -144,7 +144,7 @@ Gotchas:
 
 ### Workflow
 
-- Triggers: `schedule` weekly (off-peak, e.g. Sunday 19:13 UTC), `workflow_dispatch` (with `force` input), push with `paths: ['pipeline/**', 'extension/src/shared/**', 'package*.json', '.github/workflows/publish-data.yml']` so other extension commits don't rebuild data. `workflow_dispatch` also takes an optional `zone` input for a one-zone probe that skips deploy.
+- Triggers: `schedule` weekly (off-peak, e.g. Sunday 19:13 UTC), `workflow_dispatch` (with `force` input), push to `main` with `paths: ['pipeline/**', 'extension/src/shared/**', 'package*.json', '.github/workflows/publish-data.yml']` so other extension commits don't rebuild data. Steps: `npm ci` → typecheck → lint → test → fetch → zones → validate → upload → deploy. Only the keepalive job gets `actions: write`; the build job checks out without persisted credentials. `workflow_dispatch` also takes an optional `zone` input for a one-zone probe that skips deploy.
 - Pages source = "GitHub Actions" (Settings → Pages). Deploy via `actions/upload-pages-artifact` + `actions/deploy-pages`. No `gh-pages` branch; generated JSON is never committed to `main`. Only deploy if validation passes.
 - Repo must be public (free Pages, and helps EGO review).
 - **60-day inactivity:** GitHub disables scheduled workflows in public repos after 60 days without repo activity. Published data changes only about once a year, so commits can't keep it alive. Instead every run re-enables its own workflow through the API (`gh api -X PUT repos/$GITHUB_REPOSITORY/actions/workflows/publish-data.yml/enable`, `permissions: actions: write`), the mechanism liskin/gh-workflow-keepalive uses. No bot commits to `main`. Still check the Actions tab each Oct–Dec when JAKIM publishes the next year.
