@@ -16,3 +16,8 @@
 .waktu-solat-zone {
     max-width: 20em;
 }
+
+/* Fixed-width digits keep the times in a straight column. */
+.waktu-solat-time {
+    font-feature-settings: "tnum";
+}

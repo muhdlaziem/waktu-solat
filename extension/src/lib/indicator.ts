@@ -66,7 +66,7 @@ function setText(
 function addPrayerRow(menu: PopupMenu.PopupMenu, prayer: Prayer): PrayerRow {
     const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
     item.add_child(new St.Label({text: prayerName(prayer), x_expand: true}));
-    const time = new St.Label();
+    const time = new St.Label({style_class: 'waktu-solat-time'});
     item.add_child(time);
     menu.addMenuItem(item);
     return {item, time};
