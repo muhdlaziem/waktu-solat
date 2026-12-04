@@ -26,6 +26,7 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
+const RECONNECT_DELAYS_MINUTES = [1, 5, 15, 60];
 
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 
@@ -173,6 +174,8 @@ export class ZoneDetector {
     _client: LocationClient | null = null;
     _zones: {year: number; zones: IndexedZone[]} | null = null;
     _timeoutId = 0;
+    _reconnectId = 0;
+    _reconnectCount = 0;
 
     constructor(settings: Gio.Settings, zoneData: ZoneData) {
         this._settings = settings;
@@ -200,6 +203,8 @@ export class ZoneDetector {
     destroy(): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = 0;
         this._settings.disconnectObject(this);
         this._locationSettings.disconnectObject(this);
         this._disconnect();
@@ -249,24 +254,43 @@ export class ZoneDetector {
         });
         this._client = new LocationClient(
             fix => this._onFix(fix),
-            error => {
-                console.warn(`Could not get the location: ${error}`);
-                this._recordFailure();
-                this._disconnect();
-            }
+            error => this._onError(error)
         );
     }
 
     _onFix(fix: Fix): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        this._reconnectCount = 0;
         if (!this.isFollowing()) this._disconnect();
         this._check(fix);
+    }
+
+    _onError(error: unknown): void {
+        console.warn(`Could not get the location: ${error}`);
+        this._recordFailure();
+        this._disconnect();
+        if (this.isFollowing()) this._reconnectLater();
+    }
+
+    /** Connects again after 1, 5 and 15 minutes, then every hour, until a fix arrives. */
+    _reconnectLater(): void {
+        const delays = RECONNECT_DELAYS_MINUTES;
+        const delay = delays[Math.min(this._reconnectCount, delays.length - 1)];
+        this._reconnectCount++;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay * 60, () => {
+            this._reconnectId = 0;
+            this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _disconnect(): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = 0;
         this._client?.destroy();
         this._client = null;
         this._zones = null;
