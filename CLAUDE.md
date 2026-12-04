@@ -327,6 +327,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem` → `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
 - Scripted check without touching the real session: point `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at scratch dirs (symlink the dist into `$XDG_DATA_HOME/gnome-shell/extensions/`), then `dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display <name> --virtual-monitor 1280x800`. A throwaway helper extension that sets `global.context.unsafe_mode = true` allows `org.gnome.Shell.Eval` and `org.gnome.Shell.Screenshot` over that private bus. Never enable unsafe mode in a real session.
+- The headless shell still uses the real system bus, where it registers as GeoClue's agent for your user and replaces the real Shell (geoclue keeps one agent per user). When it exits, GeoClue has no agent and every location request in the real session waits until it times out. Afterwards run `sudo systemctl restart geoclue`: the real Shell registers again when the service reappears.
 - Logs: `journalctl -f -o cat /usr/bin/gnome-shell`. Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem`.
 - Pure logic lives in `extension/src/shared/` → `node --test tests/`. Anything touching GJS APIs stays outside shared/.
 
