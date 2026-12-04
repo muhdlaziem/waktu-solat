@@ -3,3 +3,4 @@ dist/
 site/
 .cache/
 *.zip
+po/*.pot

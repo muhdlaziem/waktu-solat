@@ -71,9 +71,9 @@ extension/
     data/zones.geojson # bundled fallback, latest year (synced from pipeline output)
   ambient.d.ts
   tsconfig.json
-po/                    # ms.po; compiled into locale/ by gnome-extensions pack
+po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
 dist/waktu-solat@muhdlaziem/  # build output = what gets installed / packed (gitignored)
-package.json           # scripts: typecheck, test, lint, build, build:ext, pipeline, zones, validate, pack, install-ext, sync-data, pot
+package.json           # scripts: typecheck, test, lint, build, build:ext, build:locale, pipeline, zones, validate, pack, install-ext, sync-data, pot
 ```
 
 `shared/` lives inside `extension/src/` because tsc keeps relative import paths as written: a top-level `shared/` could not compile to `dist/shared/` with `extension.js` at the dist root.
