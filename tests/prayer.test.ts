@@ -4,7 +4,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {normalizeDays} from '../extension/src/shared/normalize.ts';
-import {addDays, minutesOf, nextPrayer} from '../extension/src/shared/prayer.ts';
+import {
+    addDays,
+    formatCountdown,
+    minutesOf,
+    nextPrayer,
+    prayersOfDay,
+} from '../extension/src/shared/prayer.ts';
 import {PRAYERS} from '../extension/src/shared/schema.ts';
 import type {PrayerDay, RawEsolatResponse} from '../extension/src/shared/schema.ts';
 import {readFixture} from './helpers.ts';
@@ -31,6 +37,12 @@ test('minutesOf and addDays', () => {
     assert.equal(addDays('2026-12-31', 1), '2027-01-01');
     assert.equal(addDays('2028-02-28', 1), '2028-02-29');
     assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+});
+
+test('formatCountdown shows hours and zero-padded minutes', () => {
+    assert.equal(formatCountdown(5), '0:05');
+    assert.equal(formatCountdown(83), '1:23');
+    assert.equal(formatCountdown(600), '10:00');
 });
 
 test('before imsak the next prayer is imsak', () => {
@@ -71,4 +83,13 @@ test('after isha on 31 December the next prayer comes from next year', () => {
 test('returns null when the next day is missing', () => {
     assert.equal(nextPrayer(days2026, {date: '2026-12-31', minutes: 23 * 60}, PRAYERS), null);
     assert.equal(nextPrayer([], {date: '2026-12-03', minutes: 0}, PRAYERS), null);
+});
+
+test('where imsak equals fajr (Perlis), only fajr is shown', () => {
+    const perlisDay = {...firstDay2027, date: '2026-12-04', imsak: '06:10'};
+    assert.deepEqual(prayersOfDay(perlisDay, ['imsak', 'fajr', 'dhuhr']), ['fajr', 'dhuhr']);
+    assert.deepEqual(prayersOfDay(firstDay2027, ['imsak', 'fajr']), ['imsak', 'fajr']);
+
+    const next = nextPrayer([perlisDay], {date: '2026-12-04', minutes: 5 * 60}, PRAYERS);
+    assert.equal(next?.prayer, 'fajr');
 });

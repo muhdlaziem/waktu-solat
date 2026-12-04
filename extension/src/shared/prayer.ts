@@ -30,6 +30,16 @@ export function addDays(isoDate: string, count: number): string {
     return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
 }
 
+/** Minutes as `h:mm`. */
+export function formatCountdown(minutes: number): string {
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** The prayers shown on `day`: imsak is left out where it equals fajr (Perlis). */
+export function prayersOfDay(day: PrayerDay, prayers: readonly Prayer[]): Prayer[] {
+    return prayers.filter(prayer => prayer !== 'imsak' || day.imsak !== day.fajr);
+}
+
 /**
  * Finds the first of `prayers` (in day order) after `now`, looking into the next day
  * once today's are over. Returns null when the next day's times are not in `days`.
@@ -41,7 +51,7 @@ export function nextPrayer(
 ): UpcomingPrayer | null {
     const today = days.find(day => day.date === now.date);
     if (today) {
-        for (const prayer of prayers) {
+        for (const prayer of prayersOfDay(today, prayers)) {
             const minutesUntil = minutesOf(today[prayer]) - now.minutes;
             if (minutesUntil > 0)
                 return {prayer, date: now.date, time: today[prayer], minutesUntil};
@@ -50,9 +60,10 @@ export function nextPrayer(
 
     const tomorrowDate = addDays(now.date, 1);
     const tomorrow = days.find(day => day.date === tomorrowDate);
-    if (!tomorrow || prayers.length === 0) return null;
+    const tomorrowPrayers = tomorrow ? prayersOfDay(tomorrow, prayers) : [];
+    if (!tomorrow || tomorrowPrayers.length === 0) return null;
 
-    const prayer = prayers[0];
+    const prayer = tomorrowPrayers[0];
     const minutesUntil = MINUTES_PER_DAY - now.minutes + minutesOf(tomorrow[prayer]);
     return {prayer, date: tomorrowDate, time: tomorrow[prayer], minutesUntil};
 }
