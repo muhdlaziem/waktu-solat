@@ -11,16 +11,16 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {formatCountdown} from '../shared/prayer.ts';
-import type {PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
+import type {MenuDay, PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
-import type {Prayer, PrayerDay} from '../shared/schema.ts';
-import {formatHijri, prayerName} from './labels.ts';
+import type {Prayer} from '../shared/schema.ts';
+import {formatCountdown, formatHijri, formatQibla, prayerName} from './labels.ts';
 
 export interface IndicatorState {
+    /** The zone code and its districts. */
     zone: string;
-    today: PrayerDay | null;
-    /** Today's prayers to list, in order. */
+    listed: MenuDay | null;
+    /** The listed day's prayers to show, in order. */
     prayers: Prayer[];
     next: UpcomingPrayer | null;
     bearing: string | null;
@@ -38,7 +38,7 @@ function panelText(next: UpcomingPrayer, format: PanelFormat): string {
     const countdown = formatCountdown(next.minutesUntil);
     if (format === 'countdown') return countdown;
     if (format === 'name-time') return `${prayerName(next.prayer)} ${next.time}`;
-    /* Translators: prayer name and time left, e.g. "Asr in 1:23" */
+    /* Translators: prayer name and time left, e.g. "Asr in 1h 23m" */
     return _('%s in %s').format(prayerName(next.prayer), countdown);
 }
 
@@ -54,18 +54,18 @@ function addTextItem(menu: PopupMenu.PopupMenu): PopupMenu.PopupMenuItem {
     return item;
 }
 
-function setText(item: PopupMenu.PopupMenuItem, text: string | null): void {
+function setText(
+    item: PopupMenu.PopupMenuItem | PopupMenu.PopupImageMenuItem,
+    text: string | null
+): void {
     item.visible = text !== null;
     item.label.text = text ?? '';
 }
 
 function addPrayerRow(menu: PopupMenu.PopupMenu, prayer: Prayer): PrayerRow {
-    const item = new PopupMenu.PopupBaseMenuItem({
-        reactive: false,
-        style_class: 'waktu-solat-prayer',
-    });
+    const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
     item.add_child(new St.Label({text: prayerName(prayer), x_expand: true}));
-    const time = new St.Label();
+    const time = new St.Label({style_class: 'waktu-solat-time'});
     item.add_child(time);
     menu.addMenuItem(item);
     return {item, time};
@@ -78,7 +78,8 @@ export class Indicator extends PanelMenu.Button {
     }
 
     _label: St.Label;
-    _zoneItem: PopupMenu.PopupMenuItem;
+    _zoneItem: PopupMenu.PopupImageMenuItem;
+    _tomorrowItem: PopupMenu.PopupMenuItem;
     _dateItem: PopupMenu.PopupMenuItem;
     _hijriItem: PopupMenu.PopupMenuItem;
     _statusItem: PopupMenu.PopupMenuItem;
@@ -92,9 +93,16 @@ export class Indicator extends PanelMenu.Button {
         this.add_child(this._label);
 
         const menu = this.menu as PopupMenu.PopupMenu;
-        this._zoneItem = addTextItem(menu);
+        this._tomorrowItem = addTextItem(menu);
         this._dateItem = addTextItem(menu);
+        this._dateItem.add_style_class_name('waktu-solat-date');
         this._hijriItem = addTextItem(menu);
+        // Shell fills in the other params; the typings mark them all required, unlike PopupMenuItem's.
+        const params = {reactive: false} as PopupMenu.PopupImageMenuItem.ConstructorProps;
+        this._zoneItem = new PopupMenu.PopupImageMenuItem('', 'mark-location-symbolic', params);
+        this._zoneItem.label.add_style_class_name('waktu-solat-zone');
+        this._zoneItem.label.clutter_text.line_wrap = true;
+        menu.addMenuItem(this._zoneItem);
         this._statusItem = addTextItem(menu);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._rows = new Map(PRAYERS.map(prayer => [prayer, addPrayerRow(menu, prayer)]));
@@ -104,20 +112,24 @@ export class Indicator extends PanelMenu.Button {
     }
 
     update(state: IndicatorState): void {
-        const {today, next} = state;
+        const {listed, next} = state;
         this._label.text = next ? panelText(next, state.format) : '—';
 
-        setText(this._zoneItem, _('Zone %s').format(state.zone));
-        setText(this._dateItem, today && formatDate(today.date));
-        setText(this._hijriItem, today && formatHijri(today.hijri));
+        setText(this._zoneItem, state.zone);
+        setText(this._tomorrowItem, listed?.isTomorrow ? _('Tomorrow') : null);
+        setText(this._dateItem, listed && formatDate(listed.day.date));
+        setText(this._hijriItem, listed && formatHijri(listed.hijri));
         setText(this._statusItem, state.status);
-        setText(this._bearingItem, state.bearing && _('Qibla %s').format(state.bearing));
+        setText(this._bearingItem, state.bearing && formatQibla(state.bearing));
 
         for (const [prayer, row] of this._rows) {
             row.item.visible = state.prayers.includes(prayer);
-            row.time.text = today?.[prayer] ?? '';
-            const isNext = next?.prayer === prayer && next.date === today?.date;
+            row.time.text = listed?.day[prayer] ?? '';
+            const isNext = next?.prayer === prayer && next.date === listed?.day.date;
             row.item.setOrnament(isNext ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
+            if (listed?.passed.includes(prayer))
+                row.item.remove_style_class_name('waktu-solat-upcoming');
+            else row.item.add_style_class_name('waktu-solat-upcoming');
         }
     }
 }

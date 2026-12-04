@@ -5,7 +5,7 @@
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import type {Prayer} from '../shared/schema.ts';
+import type {Prayer, ZoneInfo} from '../shared/schema.ts';
 
 export function prayerName(prayer: Prayer): string {
     const names: Record<Prayer, string> = {
@@ -19,6 +19,25 @@ export function prayerName(prayer: Prayer): string {
         isha: _('Isha'),
     };
     return names[prayer];
+}
+
+/** Time left as `1h 23m`, or `23m` under an hour; `1:23` would read as a clock time. */
+export function formatCountdown(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    /* Translators: time left in hours and minutes, e.g. "1h 23m" */
+    if (hours > 0) return _('%dh %dm').format(hours, minutes % 60);
+    /* Translators: time left in minutes, e.g. "23m" */
+    return _('%dm').format(minutes);
+}
+
+/** `Qibla 292° 31′`: JAKIM's arc-seconds are more precision than anyone uses. */
+export function formatQibla(bearing: string): string {
+    return _('Qibla %s').format(bearing.replace(/\s*\d+″$/, ''));
+}
+
+/** `WLY01 · Kuala Lumpur, Putrajaya`, or just the code when the zone list has no entry for it. */
+export function zoneLabel(code: string, info: ZoneInfo | null): string {
+    return info ? `${code} · ${info.districts.join(', ')}` : _('Zone %s').format(code);
 }
 
 export function noTimesThisYear(zone: string, year: number): string {
