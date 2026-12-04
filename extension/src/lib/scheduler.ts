@@ -161,7 +161,7 @@ export class Scheduler {
     _explainMissing(zone: string, year: number, retired: boolean): void {
         if (retired) {
             this._status = noTimesThisYear(zone, year);
-            if (this._settings.get_boolean('auto-detect')) this._detector.recheck();
+            if (this._detector.isFollowing()) this._detector.recheck();
             else this._notifier.notifyZoneRetired(zone, year);
             return;
         }

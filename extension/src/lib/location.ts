@@ -10,6 +10,8 @@ import GLib from 'gi://GLib';
 import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
+import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
+import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
 
@@ -66,24 +68,28 @@ function createClient(manager: Geoclue.ManagerProxy): Promise<string> {
     });
 }
 
+interface Fix {
+    point: Position;
+    accuracyKm: number;
+}
+
 /**
  * A GeoClue client of our own, reporting every location, the first included, until destroyed.
  * Not Geoclue.Simple: it gets its client with GetClient, which shares one client with all of
  * Shell (its weather too), and in GJS it drops updates until garbage collection runs.
  */
 class LocationClient {
-    _onLocation: (location: Geoclue.LocationProxy) => void;
+    /** The latest location; null until the first. */
+    fix: Fix | null = null;
+    _onFix: (fix: Fix) => void;
     _onError: (error: unknown) => void;
     _cancellable: Gio.Cancellable;
     _manager: Geoclue.ManagerProxy | null = null;
     _path: string | null = null;
     _client: Geoclue.ClientProxy | null = null;
 
-    constructor(
-        onLocation: (location: Geoclue.LocationProxy) => void,
-        onError: (error: unknown) => void
-    ) {
-        this._onLocation = onLocation;
+    constructor(onFix: (fix: Fix) => void, onError: (error: unknown) => void) {
+        this._onFix = onFix;
         this._onError = onError;
         this._cancellable = new Gio.Cancellable();
         this._start();
@@ -135,9 +141,17 @@ class LocationClient {
 
     async _read(path: string): Promise<void> {
         try {
-            this._onLocation(
-                await geoclueProxy(Geoclue.LocationProxy, path, 'Location', this._cancellable)
+            const location = await geoclueProxy(
+                Geoclue.LocationProxy,
+                path,
+                'Location',
+                this._cancellable
             );
+            this.fix = {
+                point: [location.longitude, location.latitude],
+                accuracyKm: location.accuracy / 1000,
+            };
+            this._onFix(this.fix);
         } catch (error) {
             if (!this._cancellable.is_cancelled()) this._onError(error);
         }
@@ -147,8 +161,9 @@ class LocationClient {
 /**
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
- * polygons. "Detect now" (`last-detected` set to 0) checks the current location, connecting
- * for one fix when no client is running.
+ * polygons. "Detect now" (`last-detected` set to 0) connects a new client, which GeoClue gives
+ * its best location whatever the old client's threshold held back; when not following, it
+ * stops after that fix.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -156,7 +171,7 @@ export class ZoneDetector {
     _zoneData: ZoneData;
     _cancellable: Gio.Cancellable;
     _client: LocationClient | null = null;
-    _location: Geoclue.LocationProxy | null = null;
+    _zones: {year: number; zones: IndexedZone[]} | null = null;
     _timeoutId = 0;
 
     constructor(settings: Gio.Settings, zoneData: ZoneData) {
@@ -186,27 +201,28 @@ export class ZoneDetector {
         this._cancellable.cancel();
     }
 
-    /** Checks the current location again, e.g. against a new year's zones. */
-    recheck(): void {
-        if (this._location) this._check(this._location);
-        else if (this._following()) this._sync();
-    }
-
-    _following(): boolean {
+    isFollowing(): boolean {
         return (
             this._settings.get_boolean('auto-detect') &&
             this._locationSettings.get_boolean('enabled')
         );
     }
 
+    /** Checks the current location again, e.g. against a new year's zones. */
+    recheck(): void {
+        const fix = this._client?.fix;
+        if (fix) this._check(fix);
+        else if (this.isFollowing()) this._sync();
+    }
+
     _sync(): void {
-        if (!this._following()) this._disconnect();
+        if (!this.isFollowing()) this._disconnect();
         else if (!this._client) this._connect();
     }
 
     _detectNow(): void {
-        if (this._following()) this.recheck();
-        else if (!this._client) this._connect();
+        this._disconnect();
+        this._connect();
     }
 
     /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
@@ -218,7 +234,7 @@ export class ZoneDetector {
             return GLib.SOURCE_REMOVE;
         });
         this._client = new LocationClient(
-            location => this._onLocation(location),
+            fix => this._onFix(fix),
             error => {
                 console.warn(`Could not get the location: ${error}`);
                 this._recordFailure();
@@ -227,12 +243,11 @@ export class ZoneDetector {
         );
     }
 
-    _onLocation(location: Geoclue.LocationProxy): void {
+    _onFix(fix: Fix): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
-        if (this._following()) this._location = location;
-        else this._disconnect();
-        this._check(location);
+        if (!this.isFollowing()) this._disconnect();
+        this._check(fix);
     }
 
     _disconnect(): void {
@@ -240,22 +255,17 @@ export class ZoneDetector {
         this._timeoutId = 0;
         this._client?.destroy();
         this._client = null;
-        this._location = null;
+        this._zones = null;
     }
 
     /**
      * Keeps the current zone when the location is outside every zone or not coded yet, and
      * when it is too rough to tell zones apart.
      */
-    async _check(location: Geoclue.LocationProxy): Promise<void> {
-        const accuracyKm = location.accuracy / 1000;
+    async _check({point, accuracyKm}: Fix): Promise<void> {
         try {
-            const codes = await this._zoneData.locate(
-                malaysiaNow().get_year(),
-                [location.longitude, location.latitude],
-                accuracyKm,
-                this._cancellable
-            );
+            const zones = await this._zonesFor(malaysiaNow().get_year());
+            const codes = zonesWithin(zones, point, accuracyKm);
             if (codes.length > 1) {
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
                 console.warn(
@@ -272,6 +282,14 @@ export class ZoneDetector {
             console.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
         }
+    }
+
+    /** The year's zones, kept while following so that each move does not load them again. */
+    async _zonesFor(year: number): Promise<IndexedZone[]> {
+        if (this._zones?.year === year) return this._zones.zones;
+        const zones = await this._zoneData.getZones(year, this._cancellable);
+        if (this.isFollowing()) this._zones = {year, zones};
+        return zones;
     }
 
     /**
