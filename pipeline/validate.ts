@@ -64,7 +64,7 @@ function checkZoneYear(file: ZoneYear, code: string, year: number, isNextYear: b
     const expectedDays = isLeapYear(year) ? 366 : 365;
     if (file.zone !== code || file.year !== year)
         fail(`${year}/${code}: header says ${file.zone} ${file.year}`);
-    if (isNextYear ? file.days.length > expectedDays : file.days.length !== expectedDays)
+    if (file.days.length > expectedDays || (!isNextYear && file.days.length < expectedDays))
         fail(`${year}/${code}: ${file.days.length} days, expected ${expectedDays}`);
     if (file.days[0]?.date !== `${year}-01-01`)
         fail(`${year}/${code}: does not start on 1 January`);
@@ -83,11 +83,10 @@ function checkZoneYear(file: ZoneYear, code: string, year: number, isNextYear: b
 function checkGeojson(
     year: number,
     geojson: ZoneCollection,
-    zones: ZoneInfo[],
+    listed: Set<string>,
     overrides: YearOverrides,
     unpublished: Set<string>
 ): void {
-    const codes = new Set(zones.map(zone => zone.code));
     const pending = new Set(
         Object.entries(overrides.districts ?? {})
             .filter(([, code]) => code === null)
@@ -99,7 +98,7 @@ function checkGeojson(
         if (code === null) {
             if (!pending.has(properties.name))
                 fail(`${year}/zones.geojson: ${properties.name} has no code`);
-        } else if (codes.has(code)) {
+        } else if (listed.has(code)) {
             covered.add(code);
         } else if (!unpublished.has(code)) {
             fail(
@@ -107,7 +106,7 @@ function checkGeojson(
             );
         }
     }
-    for (const code of codes) {
+    for (const code of listed) {
         if (!covered.has(code)) fail(`${year}/zones.geojson: no polygon for ${code}`);
     }
 }
@@ -191,7 +190,7 @@ async function main(): Promise<void> {
             continue;
         }
         const geojson = await readJson<ZoneCollection>(geojsonPath);
-        checkGeojson(year, geojson, zones, overrides[year] ?? {}, unpublished);
+        checkGeojson(year, geojson, listed, overrides[year] ?? {}, unpublished);
         checkCheckpoints(year, geojson, checkpoints);
     }
 
