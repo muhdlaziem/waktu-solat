@@ -20,7 +20,6 @@ export class Notifier {
     _source: MessageTray.Source | null = null;
     _notifiedDate = '';
     _notifiedPrayers = new Set<Prayer>();
-    _retiredNotified = '';
 
     constructor(settings: Gio.Settings, openPreferences: () => void) {
         this._settings = settings;
@@ -55,11 +54,14 @@ export class Notifier {
         }
     }
 
-    /** Tells a user who picks their zone by hand, once, that it has no times this year. */
+    /**
+     * Tells a user who picks their zone by hand, once, that it has no times this year. Stored
+     * in a setting: every screen unlock enables the extension again.
+     */
     notifyZoneRetired(zone: string, year: number): void {
-        const key = `${zone} ${year}`;
-        if (this._retiredNotified === key) return;
-        this._retiredNotified = key;
+        const zoneYear = `${zone} ${year}`;
+        if (this._settings.get_string('retired-notified') === zoneYear) return;
+        this._settings.set_string('retired-notified', zoneYear);
 
         const notification = this._show(
             noTimesThisYear(zone, year),

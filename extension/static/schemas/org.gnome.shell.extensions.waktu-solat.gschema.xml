@@ -15,6 +15,11 @@
       <summary>Unix time of the last location detection</summary>
       <description>Set to 0 to detect again now. A negative value is minus the time of a detection that failed.</description>
     </key>
+    <key name="retired-notified" type="s">
+      <default>''</default>
+      <summary>Zone and year last notified as having no prayer times</summary>
+      <description>For example 'SGR01 2027', so that the notification is shown once.</description>
+    </key>
     <key name="notify" type="b">
       <default>true</default>
       <summary>Show a notification at each prayer time</summary>
