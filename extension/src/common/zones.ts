@@ -3,7 +3,7 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 
-import Gio from 'gi://Gio';
+import type Gio from 'gi://Gio';
 
 import {findZone, indexZones} from '../shared/pip.ts';
 import type {Position, ZoneCollection, ZoneInfo, ZoneProperties} from '../shared/schema.ts';
@@ -17,31 +17,29 @@ import type {DataSource, YearFileName} from './source.ts';
 export class ZoneData {
     _source: DataSource;
     _bundledDir: Gio.File;
-    _cancellable: Gio.Cancellable;
 
     constructor(source: DataSource, extensionDir: Gio.File) {
         this._source = source;
         this._bundledDir = extensionDir.get_child('data');
-        this._cancellable = new Gio.Cancellable();
     }
 
-    destroy(): void {
-        this._cancellable.cancel();
-    }
-
-    getZoneList(year: number): Promise<ZoneInfo[]> {
-        return this._load<ZoneInfo[]>(year, 'zones.json');
+    getZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[]> {
+        return this._load<ZoneInfo[]>(year, 'zones.json', cancellable);
     }
 
     /** The zone at `point`, or null when no zone contains it or lies within 20 km. */
-    async locate(year: number, point: Position): Promise<ZoneProperties | null> {
-        const zones = await this._load<ZoneCollection>(year, 'zones.geojson');
+    async locate(
+        year: number,
+        point: Position,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneProperties | null> {
+        const zones = await this._load<ZoneCollection>(year, 'zones.geojson', cancellable);
         return findZone(indexZones(zones), point);
     }
 
-    async _load<T>(year: number, name: YearFileName): Promise<T> {
-        const fetched = await this._source.getYearFile<T>(year, name);
+    async _load<T>(year: number, name: YearFileName, cancellable: Gio.Cancellable): Promise<T> {
+        const fetched = await this._source.getYearFile<T>(year, name, cancellable);
         if (fetched !== null) return fetched;
-        return readJsonFile<T>(this._bundledDir.get_child(name), this._cancellable);
+        return readJsonFile<T>(this._bundledDir.get_child(name), cancellable);
     }
 }

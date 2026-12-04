@@ -8,7 +8,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {isCancelled} from '../common/cache.ts';
-import {malaysiaNow} from '../common/clock.ts';
+import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import type {Position} from '../shared/schema.ts';
 
@@ -42,10 +42,6 @@ async function currentPosition(cancellable: Gio.Cancellable): Promise<Position> 
     const location = simple.get_location()!;
     simple.get_client()!.call_stop(null, null);
     return [location.longitude, location.latitude];
-}
-
-function unixNow(): number {
-    return Math.floor(GLib.get_real_time() / GLib.USEC_PER_SEC);
 }
 
 /**
@@ -101,7 +97,8 @@ export class ZoneDetector {
 
         try {
             const position = await currentPosition(cancellable);
-            const zone = await this._zoneData.locate(malaysiaNow().get_year(), position);
+            const year = malaysiaNow().get_year();
+            const zone = await this._zoneData.locate(year, position, cancellable);
             if (zone?.jakim_code) this._settings.set_string('zone', zone.jakim_code);
             this._settings.set_int64('last-detected', unixNow());
         } catch (error) {

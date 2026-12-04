@@ -14,6 +14,10 @@ export function malaysiaNow(): GLib.DateTime {
     return GLib.DateTime.new_now(GLib.TimeZone.new_offset(MALAYSIA_UTC_OFFSET_SECONDS));
 }
 
+export function unixNow(): number {
+    return Math.floor(GLib.get_real_time() / GLib.USEC_PER_SEC);
+}
+
 export function toMytNow(time: GLib.DateTime): MytNow {
     return {date: time.format('%F')!, minutes: time.get_hour() * 60 + time.get_minute()};
 }

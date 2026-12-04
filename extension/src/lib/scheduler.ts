@@ -3,7 +3,7 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 
-import type Gio from 'gi://Gio';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
@@ -12,9 +12,11 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, toMytNow} from '../common/clock.ts';
 import type {DataSource} from '../common/source.ts';
 import {nextPrayer, prayersOfDay} from '../shared/prayer.ts';
+import type {MytNow, PanelFormat} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer, PrayerDay, ZoneInfo, ZoneYear} from '../shared/schema.ts';
-import type {Indicator, PanelFormat} from './indicator.ts';
+import type {Indicator} from './indicator.ts';
+import {noTimesThisYear} from './labels.ts';
 import type {ZoneDetector} from './location.ts';
 import type {Notifier} from './notifier.ts';
 
@@ -34,7 +36,8 @@ export class Scheduler {
     _timerId = 0;
     _retryId = 0;
     _retryCount = 0;
-    _refreshCount = 0;
+    /** Cancels the refresh in flight, if any; a new refresh replaces it. */
+    _cancellable: Gio.Cancellable | null = null;
     _date = '';
     /** The zone's times for this year, and for next year from 15 December. */
     _zoneYears: ZoneYear[] = [];
@@ -53,15 +56,12 @@ export class Scheduler {
         this._notifier = notifier;
         this._detector = detector;
 
-        const render = () => this._render(malaysiaNow());
+        const render = () => this._render(toMytNow(malaysiaNow()));
         this._settings.connectObject(
             'changed::zone',
             () => this._refresh(),
             'changed::data-base-url',
-            () => {
-                this._source.baseUrl = this._settings.get_string('data-base-url');
-                this._refresh();
-            },
+            () => this._refresh(),
             'changed::show-imsak',
             render,
             'changed::show-dhuha',
@@ -85,22 +85,22 @@ export class Scheduler {
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._settings.disconnectObject(this);
         LoginManager.getLoginManager().disconnectObject(this);
+        this._cancellable?.cancel();
     }
 
     _tick(): void {
         const now = malaysiaNow();
-        const date = now.format('%F')!;
-        if (date !== this._date) {
+        const myt = toMytNow(now);
+        if (myt.date !== this._date) {
             const newYear = this._date !== '' && !this._date.startsWith(String(now.get_year()));
-            this._date = date;
+            this._date = myt.date;
             if (newYear && this._settings.get_boolean('auto-detect')) this._detector.detect();
             this._refresh();
         }
 
-        this._render(now);
-        const today = this._days().find(day => day.date === date);
-        if (today)
-            this._notifier.notifyDue(this._zone(), today, toMytNow(now), this._shownPrayers());
+        this._render(myt);
+        const today = this._days().find(day => day.date === myt.date);
+        if (today) this._notifier.notifyDue(this._zone(), today, myt, this._shownPrayers());
 
         const msToNextMinute = Math.ceil((60 - now.get_seconds()) * 1000);
         if (this._timerId) GLib.Source.remove(this._timerId);
@@ -112,15 +112,17 @@ export class Scheduler {
     }
 
     _onResume(): void {
-        const dayChanged = malaysiaNow().format('%F') !== this._date;
+        const dayChanged = toMytNow(malaysiaNow()).date !== this._date;
         this._tick();
         if (!dayChanged) this._refresh();
     }
 
     async _refresh(): Promise<void> {
-        const refresh = ++this._refreshCount;
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._retryId = 0;
+        this._cancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this._cancellable = cancellable;
 
         const zone = this._zone();
         const now = malaysiaNow();
@@ -130,35 +132,35 @@ export class Scheduler {
         if (this._zoneYears[0]?.zone !== zone) {
             this._zoneYears = [];
             this._status = null;
-            this._render(now);
+            this._render(toMytNow(now));
         }
 
+        let current, next, zones;
         try {
-            const current = await this._source.getZoneYear(zone, year);
-            const next = prefetch ? await this._source.getZoneYear(zone, year + 1) : null;
-            if (refresh !== this._refreshCount) return;
-
-            if (current) {
-                this._zoneYears = next ? [current, next] : [current];
-                this._status = null;
-                this._retryCount = 0;
-            } else {
-                await this._explainMissing(zone, year, refresh);
-            }
+            current = await this._source.getZoneYear(zone, year, cancellable);
+            next = prefetch ? await this._source.getZoneYear(zone, year + 1, cancellable) : null;
+            zones = current
+                ? null
+                : await this._source.getYearFile<ZoneInfo[]>(year, 'zones.json', cancellable);
         } catch (error) {
             if (isCancelled(error)) return;
             throw error;
         }
-        if (refresh === this._refreshCount) this._render(malaysiaNow());
+
+        if (current) {
+            this._zoneYears = next ? [current, next] : [current];
+            this._status = null;
+            this._retryCount = 0;
+        } else {
+            this._explainMissing(zone, year, zones);
+        }
+        this._render(toMytNow(malaysiaNow()));
     }
 
     /** A zone missing from this year's zone list gets no retries; anything else is retried. */
-    async _explainMissing(zone: string, year: number, refresh: number): Promise<void> {
-        const zones = await this._source.getYearFile<ZoneInfo[]>(year, 'zones.json');
-        if (refresh !== this._refreshCount) return;
-
+    _explainMissing(zone: string, year: number, zones: ZoneInfo[] | null): void {
         if (zones && !zones.some(info => info.code === zone)) {
-            this._status = _('No %d prayer times for zone %s yet').format(year, zone);
+            this._status = noTimesThisYear(zone, year);
             if (this._settings.get_boolean('auto-detect')) this._detector.detectIfDue();
             else this._notifier.notifyZoneRetired(zone, year);
             return;
@@ -176,8 +178,7 @@ export class Scheduler {
         });
     }
 
-    _render(now: GLib.DateTime): void {
-        const myt = toMytNow(now);
+    _render(myt: MytNow): void {
         const days = this._days();
         const shown = this._shownPrayers();
         const today = days.find(day => day.date === myt.date) ?? null;

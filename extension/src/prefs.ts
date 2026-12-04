@@ -14,15 +14,13 @@ import {ZonePage} from './prefs/zonePage.ts';
 export default class WaktuSolatPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
-        const source = new DataSource(settings.get_string('data-base-url'));
-        const zoneData = new ZoneData(source, this.dir);
-        const zonePage = new ZonePage(settings, zoneData);
+        const source = new DataSource(settings);
+        const zonePage = new ZonePage(settings, new ZoneData(source, this.dir));
 
         window.add(zonePage);
         window.add(new GeneralPage(settings));
         window.connect('close-request', () => {
             zonePage.destroy();
-            zoneData.destroy();
             source.destroy();
             return false;
         });

@@ -7,6 +7,11 @@ import type {Prayer, PrayerDay} from './schema.ts';
 
 const MINUTES_PER_DAY = 24 * 60;
 
+/** What the top bar shows; the values of the `panel-format` setting. */
+export const PANEL_FORMATS = ['name-countdown', 'name-time', 'countdown'] as const;
+
+export type PanelFormat = (typeof PANEL_FORMATS)[number];
+
 /** The current moment in Malaysia time: ISO calendar date and minutes since midnight. */
 export interface MytNow {
     date: string;
@@ -60,10 +65,10 @@ export function nextPrayer(
 
     const tomorrowDate = addDays(now.date, 1);
     const tomorrow = days.find(day => day.date === tomorrowDate);
-    const tomorrowPrayers = tomorrow ? prayersOfDay(tomorrow, prayers) : [];
-    if (!tomorrow || tomorrowPrayers.length === 0) return null;
+    if (!tomorrow) return null;
+    const [prayer] = prayersOfDay(tomorrow, prayers);
+    if (!prayer) return null;
 
-    const prayer = tomorrowPrayers[0];
     const minutesUntil = MINUTES_PER_DAY - now.minutes + minutesOf(tomorrow[prayer]);
     return {prayer, date: tomorrowDate, time: tomorrow[prayer], minutesUntil};
 }

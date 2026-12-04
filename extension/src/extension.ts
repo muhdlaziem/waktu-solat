@@ -15,7 +15,6 @@ import {Scheduler} from './lib/scheduler.ts';
 
 export default class WaktuSolatExtension extends Extension {
     _source: DataSource | null = null;
-    _zoneData: ZoneData | null = null;
     _indicator: Indicator | null = null;
     _notifier: Notifier | null = null;
     _detector: ZoneDetector | null = null;
@@ -25,12 +24,11 @@ export default class WaktuSolatExtension extends Extension {
         const settings = this.getSettings();
         const openPreferences = () => this.openPreferences();
 
-        this._source = new DataSource(settings.get_string('data-base-url'));
-        this._zoneData = new ZoneData(this._source, this.dir);
+        this._source = new DataSource(settings);
         this._indicator = new Indicator(openPreferences);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._notifier = new Notifier(settings, openPreferences);
-        this._detector = new ZoneDetector(settings, this._zoneData);
+        this._detector = new ZoneDetector(settings, new ZoneData(this._source, this.dir));
         this._scheduler = new Scheduler(
             settings,
             this._source,
@@ -49,8 +47,6 @@ export default class WaktuSolatExtension extends Extension {
         this._notifier = null;
         this._indicator!.destroy();
         this._indicator = null;
-        this._zoneData!.destroy();
-        this._zoneData = null;
         this._source!.destroy();
         this._source = null;
     }

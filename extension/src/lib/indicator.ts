@@ -12,12 +12,10 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {formatCountdown} from '../shared/prayer.ts';
-import type {UpcomingPrayer} from '../shared/prayer.ts';
+import type {PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {formatHijri, prayerName} from './labels.ts';
-
-export type PanelFormat = 'name-countdown' | 'name-time' | 'countdown';
 
 export interface IndicatorState {
     zone: string;
@@ -116,7 +114,7 @@ export class Indicator extends PanelMenu.Button {
         setText(this._bearingItem, state.bearing && _('Qibla %s').format(state.bearing));
 
         for (const [prayer, row] of this._rows) {
-            row.item.visible = today !== null && state.prayers.includes(prayer);
+            row.item.visible = state.prayers.includes(prayer);
             row.time.text = today?.[prayer] ?? '';
             const isNext = next?.prayer === prayer && next.date === today?.date;
             row.item.setOrnament(isNext ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);

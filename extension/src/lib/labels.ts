@@ -21,6 +21,10 @@ export function prayerName(prayer: Prayer): string {
     return names[prayer];
 }
 
+export function noTimesThisYear(zone: string, year: number): string {
+    return _('No %d prayer times for zone %s yet').format(year, zone);
+}
+
 /** An ISO Hijri date (`1448-06-23`) as `23 Jumada al-Akhirah 1448`. */
 export function formatHijri(hijri: string): string {
     const [year, month, day] = hijri.split('-').map(Number);

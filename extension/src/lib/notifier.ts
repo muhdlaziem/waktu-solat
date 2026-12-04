@@ -11,7 +11,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {minutesOf, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
-import {prayerName} from './labels.ts';
+import {noTimesThisYear, prayerName} from './labels.ts';
 
 /** Prayer-time notifications, each at most once per prayer per day. */
 export class Notifier {
@@ -40,16 +40,17 @@ export class Notifier {
         }
 
         const minutesBefore = this._settings.get_int('notify-before-minutes');
+        let body = _('Zone %s').format(zone);
+        if (minutesBefore > 0) {
+            const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
+            body = `${inMinutes.format(minutesBefore)} · ${body}`;
+        }
+
         for (const prayer of prayersOfDay(day, prayers)) {
             if (this._notifiedPrayers.has(prayer)) continue;
             if (minutesOf(day[prayer]) - minutesBefore !== now.minutes) continue;
 
             this._notifiedPrayers.add(prayer);
-            const zoneText = _('Zone %s').format(zone);
-            const body =
-                minutesBefore > 0
-                    ? `${ngettext('In %d minute', 'In %d minutes', minutesBefore).format(minutesBefore)} · ${zoneText}`
-                    : zoneText;
             this._show(`${prayerName(prayer)} ${day[prayer]}`, body);
         }
     }
@@ -61,7 +62,7 @@ export class Notifier {
         this._retiredNotified = key;
 
         const notification = this._show(
-            _('No %d prayer times for zone %s').format(year, zone),
+            noTimesThisYear(zone, year),
             _('Choose your zone in the Waktu Solat settings.')
         );
         notification.connect('activated', () => this._openPreferences());

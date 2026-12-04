@@ -26,6 +26,7 @@ export class ZonePage extends Adw.PreferencesPage {
     _zoneGroup: Adw.PreferencesGroup;
     _zoneRow: Adw.ComboRow;
     _codes: string[] = [];
+    _cancellable = new Gio.Cancellable();
 
     constructor(settings: Gio.Settings, zoneData: ZoneData) {
         super({title: _('Zone'), icon_name: 'mark-location-symbolic'});
@@ -94,6 +95,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
     destroy(): void {
         for (const id of this._settingsHandlerIds) this._settings.disconnect(id);
+        this._cancellable.cancel();
     }
 
     _showLastDetected(): void {
@@ -110,7 +112,7 @@ export class ZonePage extends Adw.PreferencesPage {
     async _loadZones(zoneData: ZoneData): Promise<void> {
         let zones: ZoneInfo[];
         try {
-            zones = await zoneData.getZoneList(malaysiaNow().get_year());
+            zones = await zoneData.getZoneList(malaysiaNow().get_year(), this._cancellable);
         } catch (error) {
             if (!isCancelled(error)) console.error(`Could not load the zone list: ${error}`);
             return;

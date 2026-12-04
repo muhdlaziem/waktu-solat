@@ -6,6 +6,8 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
+import {unixNow} from './clock.ts';
+
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 Gio._promisify(Gio.File.prototype, 'query_info_async');
 Gio._promisify(Gio.File.prototype, 'make_directory_async');
@@ -61,7 +63,7 @@ export async function readCache<T>(
         );
         const data = await readJsonFile<T>(file, cancellable);
         const modified = info.get_modification_date_time()!.to_unix();
-        return {data, ageSeconds: GLib.DateTime.new_now_utc().to_unix() - modified};
+        return {data, ageSeconds: unixNow() - modified};
     } catch (error) {
         if (isCancelled(error)) throw error;
         if (!isIOError(error, Gio.IOErrorEnum.NOT_FOUND))

@@ -9,7 +9,8 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-const PANEL_FORMATS = ['name-countdown', 'name-time', 'countdown'];
+import {PANEL_FORMATS} from '../shared/prayer.ts';
+import type {PanelFormat} from '../shared/prayer.ts';
 
 export class GeneralPage extends Adw.PreferencesPage {
     static {
@@ -29,7 +30,7 @@ export class GeneralPage extends Adw.PreferencesPage {
                 _('Next prayer and its time'),
                 _('Time left only'),
             ]),
-            selected: PANEL_FORMATS.indexOf(settings.get_string('panel-format')),
+            selected: PANEL_FORMATS.indexOf(settings.get_string('panel-format') as PanelFormat),
         });
         formatRow.connect('notify::selected', () =>
             settings.set_string('panel-format', PANEL_FORMATS[formatRow.selected])
