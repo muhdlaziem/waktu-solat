@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import {
     buildZoneYear,
     checkDayOrder,
+    coversYear,
     decodeEntities,
     EsolatError,
     normalizeDays,
@@ -74,6 +75,16 @@ test('normalizeDays accepts a full real year', () => {
     assert.equal(days?.length, 365);
     assert.equal(days?.[0].date, '2026-01-01');
     assert.equal(days?.[364].date, '2026-12-31');
+});
+
+test('coversYear needs 1 January to 31 December', () => {
+    const days = normalizeDays(readFixture<RawEsolatResponse>('esolat-duration-WLY01-2026.json'));
+    assert.ok(days);
+    assert.equal(coversYear(days, 2026), true);
+    assert.equal(coversYear(days, 2027), false);
+    assert.equal(coversYear(days.slice(0, 181), 2026), false);
+    assert.equal(coversYear(days.slice(1), 2026), false);
+    assert.equal(coversYear([], 2026), false);
 });
 
 test('normalizeDays returns null for NO_RECORD', () => {

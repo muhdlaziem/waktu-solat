@@ -4,8 +4,10 @@
 // and can maintain this code.
 
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
+import {isZoneCode} from '../shared/schema.ts';
 import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import {isCancelled, readCache, writeCache} from './cache.ts';
 import {fetchEsolatYear} from './esolat.ts';
@@ -41,12 +43,16 @@ export class DataSource {
      * The published file. When Pages has none, e-solat, unless Pages' zone list for the year
      * leaves the zone out: then e-solat has nothing either, and asking on every refresh is
      * wasted load on it.
+     *
+     * Null for anything but a zone code. Codes come from published data (auto-detect, the
+     * prefs list) and become a cache file name and a URL path.
      */
     getZoneYear(
         zone: string,
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
+        if (!isZoneCode(zone)) return Promise.resolve(null);
         return this._cached(`${year}-${zone}.json`, cancellable, async () => {
             const published = await this._fetchPublishedZoneYear(zone, year, cancellable);
             if (published || (await this.isRetired(zone, year, cancellable))) return published;
@@ -60,6 +66,7 @@ export class DataSource {
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
+        if (!isZoneCode(zone)) return Promise.resolve(null);
         return this._cached(`${year}-${zone}.json`, cancellable, () =>
             this._fetchPublishedZoneYear(zone, year, cancellable)
         );
@@ -81,12 +88,16 @@ export class DataSource {
         );
     }
 
-    /** A cache younger than a week, else `fetch` (cached on success), else a cache of any age. */
+    /**
+     * A cache younger than a week, else `fetch` (cached on success), else a cache of any age.
+     * Each data URL has a cache folder of its own, so that changing the URL takes effect at once.
+     */
     async _cached<T>(
-        cacheName: string,
+        name: string,
         cancellable: Gio.Cancellable,
         fetch: () => Promise<T | null>
     ): Promise<T | null> {
+        const cacheName = `${GLib.uri_escape_string(this._baseUrl(), null, false)}/${name}`;
         const cached = await readCache<T>(cacheName, cancellable);
         if (cached && cached.ageSeconds < MAX_CACHE_AGE_SECONDS) return cached.data;
 
@@ -106,8 +117,7 @@ export class DataSource {
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {
-        const baseUrl = this._settings.get_string('data-base-url');
-        const url = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${path}`;
+        const url = `${this._baseUrl()}${path}`;
         try {
             return await sendJson<T>(this._session, Soup.Message.new('GET', url), cancellable);
         } catch (error) {
@@ -116,6 +126,11 @@ export class DataSource {
                 console.warn(`Could not fetch ${url}: ${error}`);
             return null;
         }
+    }
+
+    _baseUrl(): string {
+        const url = this._settings.get_string('data-base-url');
+        return url.endsWith('/') ? url : `${url}/`;
     }
 
     async _fetchFromEsolat(

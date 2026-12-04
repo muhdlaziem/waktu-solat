@@ -87,6 +87,11 @@ export function normalizeDays(raw: RawEsolatResponse): PrayerDay[] | null {
     return raw.prayerTime.map(normalizeDay);
 }
 
+/** True when `days` run from 1 January to 31 December of `year`. */
+export function coversYear(days: PrayerDay[], year: number): boolean {
+    return days[0]?.date === `${year}-01-01` && days.at(-1)?.date === `${year}-12-31`;
+}
+
 export function buildZoneYear(
     zone: string,
     year: number,

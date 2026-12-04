@@ -11,6 +11,7 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
+import {retryDelayMinutes} from '../shared/retry.ts';
 import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
@@ -161,44 +162,45 @@ class LocationClient {
 /**
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
- * polygons. "Detect now" (`last-detected` set to 0) connects a new client, which GeoClue gives
- * its best location whatever the old client's threshold held back; when not following, it
- * stops after that fix.
+ * polygons. "Detect now" (`detect-requested` set to the time) connects a new client, which
+ * GeoClue gives its best location whatever the old client's threshold held back; when not
+ * following, it stops after that fix.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
     _locationSettings: Gio.Settings;
     _zoneData: ZoneData;
-    _cancellable: Gio.Cancellable;
     _client: LocationClient | null = null;
-    _zones: {year: number; zones: IndexedZone[]} | null = null;
+    /** The zone check in flight; disconnecting cancels it, so that it cannot set the zone later. */
+    _checkCancellable: Gio.Cancellable | null = null;
+    _zones: {year: number; url: string; zones: IndexedZone[]} | null = null;
     _timeoutId = 0;
+    _reconnectId = 0;
+    _reconnectCount = 0;
 
     constructor(settings: Gio.Settings, zoneData: ZoneData) {
         this._settings = settings;
         this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
         this._zoneData = zoneData;
-        this._cancellable = new Gio.Cancellable();
         this._settings.connectObject(
             'changed::auto-detect',
             () => this._sync(),
-            'changed::last-detected',
-            () => {
-                if (this._settings.get_int64('last-detected') === 0) this._detectNow();
-            },
+            'changed::detect-requested',
+            () => this._detectNow(),
             this
         );
         this._locationSettings.connectObject('changed::enabled', () => this._sync(), this);
-        this._sync();
+        if (this._isDetectPending() || this.isFollowing()) this._connect();
     }
 
     destroy(): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = 0;
         this._settings.disconnectObject(this);
         this._locationSettings.disconnectObject(this);
         this._disconnect();
-        this._cancellable.cancel();
     }
 
     isFollowing(): boolean {
@@ -225,6 +227,15 @@ export class ZoneDetector {
         this._connect();
     }
 
+    /**
+     * A "Detect now" newer than the last result: made while the extension was disabled, or cut
+     * short by the lock screen.
+     */
+    _isDetectPending(): boolean {
+        const requested = this._settings.get_int64('detect-requested');
+        return requested > Math.abs(this._settings.get_int64('last-detected'));
+    }
+
     /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
     _connect(): void {
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
@@ -235,24 +246,44 @@ export class ZoneDetector {
         });
         this._client = new LocationClient(
             fix => this._onFix(fix),
-            error => {
-                console.warn(`Could not get the location: ${error}`);
-                this._recordFailure();
-                this._disconnect();
-            }
+            error => this._onError(error)
         );
     }
 
     _onFix(fix: Fix): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        this._reconnectCount = 0;
         if (!this.isFollowing()) this._disconnect();
         this._check(fix);
+    }
+
+    _onError(error: unknown): void {
+        console.warn(`Could not get the location: ${error}`);
+        this._recordFailure();
+        this._disconnect();
+        if (this.isFollowing()) this._reconnectLater();
+    }
+
+    /** Connects again after 1, 5 and 15 minutes, then every hour, until a fix arrives. */
+    _reconnectLater(): void {
+        const delay = retryDelayMinutes(this._reconnectCount);
+        this._reconnectCount++;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, delay * 60, () => {
+            this._reconnectId = 0;
+            this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _disconnect(): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
+        if (this._reconnectId) GLib.Source.remove(this._reconnectId);
+        this._reconnectId = 0;
+        this._checkCancellable?.cancel();
+        this._checkCancellable = null;
         this._client?.destroy();
         this._client = null;
         this._zones = null;
@@ -263,8 +294,11 @@ export class ZoneDetector {
      * when it is too rough to tell zones apart.
      */
     async _check({point, accuracyKm}: Fix): Promise<void> {
+        this._checkCancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this._checkCancellable = cancellable;
         try {
-            const zones = await this._zonesFor(malaysiaNow().get_year());
+            const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
             const codes = zonesWithin(zones, point, accuracyKm);
             if (codes.length > 1) {
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
@@ -285,17 +319,15 @@ export class ZoneDetector {
     }
 
     /** The year's zones, kept while following so that each move does not load them again. */
-    async _zonesFor(year: number): Promise<IndexedZone[]> {
-        if (this._zones?.year === year) return this._zones.zones;
-        const zones = await this._zoneData.getZones(year, this._cancellable);
-        if (this.isFollowing()) this._zones = {year, zones};
+    async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
+        const url = this._settings.get_string('data-base-url');
+        if (this._zones?.year === year && this._zones.url === url) return this._zones.zones;
+        const zones = await this._zoneData.getZones(year, cancellable);
+        if (this.isFollowing()) this._zones = {year, url, zones};
         return zones;
     }
 
-    /**
-     * Stores minus the time of the attempt: never 0, so that "Detect now" setting 0 is always a
-     * change.
-     */
+    /** Stores minus the time of the attempt, so that prefs can tell a failure from a success. */
     _recordFailure(): void {
         this._settings.set_int64('last-detected', -unixNow());
     }

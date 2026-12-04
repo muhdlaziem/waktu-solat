@@ -53,7 +53,7 @@ export async function readCache<T>(
     name: string,
     cancellable: Gio.Cancellable
 ): Promise<CachedFile<T> | null> {
-    const file = cacheDir().get_child(name);
+    const file = cacheDir().resolve_relative_path(name);
     try {
         const info = await file.query_info_async(
             Gio.FILE_ATTRIBUTE_TIME_MODIFIED,
@@ -77,10 +77,9 @@ export async function writeCache(
     data: unknown,
     cancellable: Gio.Cancellable
 ): Promise<void> {
-    const dir = cacheDir();
-    const file = dir.get_child(name);
+    const file = cacheDir().resolve_relative_path(name);
     try {
-        await makeDirectory(dir, cancellable);
+        await makeDirectory(file.get_parent()!, cancellable);
         const bytes = new GLib.Bytes(new TextEncoder().encode(JSON.stringify(data)));
         await file.replace_contents_bytes_async(
             bytes,

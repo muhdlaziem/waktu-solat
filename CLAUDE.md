@@ -21,7 +21,7 @@ pipeline/
   corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
-  sync-data.ts         # copies the latest year's zones.json/zones.geojson into extension/static/data/
+  sync-data.ts         # copies each published year's zones.json/zones.geojson into extension/static/data/<year>/
   files.ts             # shared paths and JSON helpers
   mapshaper.d.ts       # types for the one mapshaper call we use
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared
@@ -54,7 +54,7 @@ extension/
       source.ts        # fetch chain: cache → Pages → e-solat direct → stale cache; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
       http.ts          # Soup 3 JSON request helper
-      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
+      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<escaped data URL>/<yyyy>-<zone>.json
       clock.ts         # current time in Malaysia (fixed UTC+8)
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
@@ -63,12 +63,13 @@ extension/
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
       prayer.ts        # next-prayer computation from a day list + "now"
+      retry.ts         # retry backoff (1, 5, 15, then 60 minutes) for data and location
   static/              # copied as-is into dist/
     metadata.json
     stylesheet.css
     schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml
-    data/zones.json    # bundled fallback, latest year (synced from pipeline output)
-    data/zones.geojson # bundled fallback, latest year (synced from pipeline output)
+    data/<year>/zones.json    # bundled fallback, each year published at build time (synced from pipeline output)
+    data/<year>/zones.geojson # bundled fallback, each year published at build time (synced from pipeline output)
   ambient.d.ts
   tsconfig.json
 po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
@@ -141,10 +142,10 @@ Gotchas:
 
 ### Validation (fail the workflow, don't publish bad data)
 
-- Every zone in the current year's `zones.json` has a file with 365/366 days. Next year may be partial (zones still NO_RECORD are left out of its `zones.json`).
+- Every zone in the current year's `zones.json` has a file with 365/366 days. Next year may be partial: zones still NO_RECORD are left out of its `zones.json` (its polygons keep their codes), and a zone's file may stop short of 31 December.
 - Per day: `imsak ≤ fajr < syuruk < dhuha < dhuhr < asr < maghrib < isha`. Perlis (PLS01) publishes imsak equal to fajr on most days; that is its practice, not a typo. A real typo (e.g. SBH08 2026-04-03 imsak `16:54`) gets an entry in `pipeline/corrections.json` with the published and corrected values; `fetch.ts` fails once e-solat stops publishing the typo, so stale corrections get removed.
-- No zone file shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`.
-- Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json`, every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
+- No zone file of this year or next shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`. Past years may go: from 1 January the build no longer fetches last year.
+- Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json` (or is a zone e-solat lists with no data for that year yet, which fails separately for the current year), every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
 - Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
 - Regression points in `pipeline/zones/checkpoints.json` resolve to the expected zone on the built GeoJSON (the Definition of done points, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06 and one point per split or special zone).
 
@@ -210,11 +211,13 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
+3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). A year that does not run from 1 January to 31 December counts as no data, so it is never cached. Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
-Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
+A zone that isn't a code (`[A-Z]{3}\d{2}`) gets nothing: codes come from published data (auto-detect, the prefs list) and become a cache file name and a URL path, so a bad one must never reach either.
+
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy of that year (every year published at build time) is the fallback; another year's copy is never used, since zones change between years. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
 
@@ -229,15 +232,16 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - `import Geoclue from 'gi://Geoclue?version=2.0'`, accuracy `STREET`. The extension gets its own client with the Manager's `CreateClient` and D-Bus proxies (`ManagerProxy`, `ClientProxy`, `LocationProxy`), and deletes it with `DeleteClient` when it stops. Don't use `Geoclue.Simple` or `ClientProxy.create_full`: they call `GetClient`, which gives every caller in the Shell process one shared client (Shell's weather too), so stopping it or changing its accuracy affects them all. `Geoclue.Simple` also drops every location update in GJS until garbage collection runs (libgeoclue 2.8.2 keeps its finished init task in a weak pointer that the JS result object keeps alive). The typings' Promise form of `call_create_client` claims a string, but GJS returns `[ok, path]`, so call it with a callback and `call_create_client_finish`. CITY is GeoIP only (±25 km), too rough for district-sized zones. At STREET GeoClue looks up nearby Wi-Fi access points with its configured service (BeaconDB by default, set in `/etc/geoclue/geoclue.conf`): while the client runs it rescans every 10 s and asks the service again when the set of access points changes, answering repeats from its own 48 h cache (geoclue 2.8.2 `src/gclue-wifi.c`). The extension itself sends the location nowhere. Where that service has no coverage the answer is still GeoIP, which the accuracy check rejects.
 - Desktop ID `org.gnome.Shell`, as Shell's own `js/misc/weather.js` does; `/etc/geoclue/geoclue.conf` whitelists it (`allowed=true system=true`). The prefs process is not whitelisted, so detection runs only in the Shell process.
 - Follow the location: while `auto-detect` and Location Services (`org.gnome.system.location` `enabled`, watched as Shell's `js/misc/weather.js` does) are both on, one client stays connected with a 1 km distance threshold, so GeoClue reports only moves of 1 km or more. Each report: coords → zone → GSettings, local only: the year's indexed polygons stay in memory while following, so a move reads no file and fetches nothing (with a cache older than a week and no network, each load would try Pages again). Either setting turning off, or `disable()` (the lock screen too), stops the client; unlocking connects again and checks the first fix. GeoClue's threshold ignores accuracy, so a precise fix within 1 km of a rough one is dropped; the next move, or "Detect now", corrects it.
-- "Detect now" sets `last-detected` to 0, which the extension watches: it replaces the client with a new one, which GeoClue gives its best current location (a client's first fix is never held back by the distance threshold). When not following, the new client stops after that fix. Year rollover checks the current location against the new year's zones.
-- Any failure (missing, denied, no fix within 15 s, too imprecise) → keep existing zone, log once per attempt. A client still waiting after 15 s records the failure and keeps waiting (e.g. offline at login); the first fix that arrives is checked.
+- "Detect now" sets `detect-requested` to the current time, which the extension watches: it replaces the client with a new one, which GeoClue gives its best current location (a client's first fix is never held back by the distance threshold). When not following, the new client stops after that fix. A request newer than `last-detected` (made while the extension was disabled, or cut short by the lock screen) is answered on enable. Year rollover checks the current location against the new year's zones.
+- Any failure (missing, denied, no fix within 15 s, too imprecise) → keep existing zone, log once per attempt. A client still waiting after 15 s records the failure and keeps waiting (e.g. offline at login); the first fix that arrives is checked. A GeoClue error while following drops the client and connects again after 1, 5 and 15 minutes, then hourly, until a fix arrives.
 
 ### Settings (GSettings)
 
 - Schema id `org.gnome.shell.extensions.waktu-solat`, path `/org/gnome/shell/extensions/waktu-solat/`, file `schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml`.
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
-  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = detect now; negative = minus the time of a failed detection, so that prefs can say so and writing 0 is always a change: GSettings emits nothing when a key is set to its current value)
+  - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = never; negative = minus the time of a failed detection, so that prefs can say so), `detect-requested` (x: Unix time of the last "Detect now"; always a change, unlike writing a key its current value, for which GSettings emits nothing)
+  - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
   - `notify` (b, true), `notify-before-minutes` (i, 0)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)
@@ -306,7 +310,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
 
 **Packaging**
-- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/zones.json`, `data/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
+- Zip contains only runtime files: `metadata.json`, compiled JS, `schemas/*.gschema.xml`, `stylesheet.css`, `data/<year>/zones.json`, `data/<year>/zones.geojson`, compiled `locale/` if any. No `.ts`, `.po`/`.pot`, build scripts, tests, `node_modules`, source maps.
 - License: GPL-2.0-or-later (`LICENSE` at repo root, SPDX header in each source file). Attribute any code adapted from other extensions.
 - No JAKIM or government logos/branding. Plain-text data attribution ("Data: JAKIM e-solat", "Zone boundaries: DOSM, geoBoundaries") is fine; never imply official endorsement.
 - No telemetry, no analytics, no user data sent anywhere. The only outbound requests are data fetches.

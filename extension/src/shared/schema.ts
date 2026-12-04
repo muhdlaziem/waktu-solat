@@ -16,6 +16,11 @@ export const PRAYERS = [
 
 export type Prayer = (typeof PRAYERS)[number];
 
+/** A JAKIM zone code such as `WLY01`. */
+export function isZoneCode(code: string): boolean {
+    return /^[A-Z]{3}\d{2}$/.test(code);
+}
+
 export type PrayerDay = {date: string; hijri: string} & Record<Prayer, string>;
 
 export interface ZoneYear {
