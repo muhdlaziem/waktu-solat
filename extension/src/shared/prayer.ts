@@ -36,9 +36,9 @@ export function addDays(isoDate: string, count: number): string {
     return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
 }
 
+/** Whether an ISO date (`2026-12-04`) is a Friday; date-only ISO strings parse as UTC. */
 export function isFriday(isoDate: string): boolean {
-    const [year, month, day] = isoDate.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 5;
+    return new Date(isoDate).getUTCDay() === 5;
 }
 
 /** Whether an ISO Hijri date (`1447-09-01`) falls in Ramadan, the ninth month. */
@@ -51,10 +51,9 @@ export function isRamadan(hijri: string): boolean {
  * start of the fast, and left out where it equals fajr (Perlis).
  */
 export function prayersOfDay(day: PrayerDay, prayers: readonly Prayer[]): Prayer[] {
-    return PRAYERS.filter(prayer =>
-        prayer === 'imsak'
-            ? (prayers.includes(prayer) || isRamadan(day.hijri)) && day.imsak !== day.fajr
-            : prayers.includes(prayer)
+    const shown: readonly Prayer[] = isRamadan(day.hijri) ? [...prayers, 'imsak'] : prayers;
+    return PRAYERS.filter(
+        prayer => shown.includes(prayer) && (prayer !== 'imsak' || day.imsak !== day.fajr)
     );
 }
 
