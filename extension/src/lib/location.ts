@@ -193,7 +193,8 @@ export class ZoneDetector {
             this
         );
         this._locationSettings.connectObject('changed::enabled', () => this._sync(), this);
-        this._sync();
+        if (this._isDetectPending()) this._connect();
+        else this._sync();
     }
 
     destroy(): void {
@@ -227,6 +228,15 @@ export class ZoneDetector {
     _detectNow(): void {
         this._disconnect();
         this._connect();
+    }
+
+    /**
+     * A stored 0 is a "Detect now" that no detector answered: made while the extension was
+     * disabled, or cut short by the lock screen. Prefs writing 0 again would change nothing, so
+     * it is answered here. The default, also 0, means never detected.
+     */
+    _isDetectPending(): boolean {
+        return this._settings.get_user_value('last-detected')?.get_int64() === 0;
     }
 
     /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
