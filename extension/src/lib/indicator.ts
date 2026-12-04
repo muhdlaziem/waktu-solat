@@ -55,7 +55,10 @@ function addTextItem(menu: PopupMenu.PopupMenu): PopupMenu.PopupMenuItem {
     return item;
 }
 
-function setText(item: PopupMenu.PopupMenuItem, text: string | null): void {
+function setText(
+    item: PopupMenu.PopupMenuItem | PopupMenu.PopupImageMenuItem,
+    text: string | null
+): void {
     item.visible = text !== null;
     item.label.text = text ?? '';
 }
@@ -76,7 +79,7 @@ export class Indicator extends PanelMenu.Button {
     }
 
     _label: St.Label;
-    _zoneItem: PopupMenu.PopupMenuItem;
+    _zoneItem: PopupMenu.PopupImageMenuItem;
     _tomorrowItem: PopupMenu.PopupMenuItem;
     _dateItem: PopupMenu.PopupMenuItem;
     _hijriItem: PopupMenu.PopupMenuItem;
@@ -91,12 +94,16 @@ export class Indicator extends PanelMenu.Button {
         this.add_child(this._label);
 
         const menu = this.menu as PopupMenu.PopupMenu;
-        this._zoneItem = addTextItem(menu);
-        this._zoneItem.label.add_style_class_name('waktu-solat-zone');
-        this._zoneItem.label.clutter_text.line_wrap = true;
         this._tomorrowItem = addTextItem(menu);
         this._dateItem = addTextItem(menu);
+        this._dateItem.add_style_class_name('waktu-solat-date');
         this._hijriItem = addTextItem(menu);
+        // Shell fills in the other params; the typings mark them all required, unlike PopupMenuItem's.
+        const params = {reactive: false} as PopupMenu.PopupImageMenuItem.ConstructorProps;
+        this._zoneItem = new PopupMenu.PopupImageMenuItem('', 'mark-location-symbolic', params);
+        this._zoneItem.label.add_style_class_name('waktu-solat-zone');
+        this._zoneItem.label.clutter_text.line_wrap = true;
+        menu.addMenuItem(this._zoneItem);
         this._statusItem = addTextItem(menu);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._rows = new Map(PRAYERS.map(prayer => [prayer, addPrayerRow(menu, prayer)]));

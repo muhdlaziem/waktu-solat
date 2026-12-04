@@ -6,6 +6,12 @@
     color: inherit;
 }
 
+/* The menu's heading: the date stands out, the Hijri date and zone keep the theme's dimmed look. */
+.waktu-solat-date:insensitive {
+    color: inherit;
+    font-weight: bold;
+}
+
 /* Some zones list nine districts: wrap them rather than widen the menu. */
 .waktu-solat-zone {
     max-width: 20em;
