@@ -1,0 +1,9 @@
+{
+  "uuid": "waktu-solat@muhdlaziem",
+  "name": "Waktu Solat",
+  "description": "Malaysian prayer times from JAKIM e-solat: the next prayer and a countdown in the top bar, the day's times in the menu, and a notification at each prayer time. The zone is detected from your location or chosen in the preferences.\n\nPrayer times are fetched over the network from the project's GitHub Pages, falling back to e-solat.gov.my. Not affiliated with JAKIM.",
+  "shell-version": ["51"],
+  "url": "https://github.com/muhdlaziem/waktu-solat",
+  "settings-schema": "org.gnome.shell.extensions.waktu-solat",
+  "gettext-domain": "waktu-solat@muhdlaziem"
+}

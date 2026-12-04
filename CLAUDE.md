@@ -21,6 +21,7 @@ pipeline/
   corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
+  sync-data.ts         # copies the latest year's zones.json/zones.geojson into extension/static/data/
   files.ts             # shared paths and JSON helpers
   mapshaper.d.ts       # types for the one mapshaper call we use
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared

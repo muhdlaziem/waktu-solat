@@ -10,10 +10,13 @@
     "typecheck": "tsc --noEmit -p extension && tsc -p pipeline",
     "test": "node --test \"tests/**/*.test.ts\"",
     "lint": "eslint .",
+    "build": "npm run typecheck && npm run build:ext",
+    "build:ext": "rm -rf dist && tsc -p extension && cp -r extension/static/. dist/waktu-solat@muhdlaziem/ && glib-compile-schemas dist/waktu-solat@muhdlaziem/schemas && prettier --ignore-path .prettierignore --log-level warn --write \"dist/waktu-solat@muhdlaziem/**/*.js\"",
     "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
     "pipeline": "node pipeline/fetch.ts",
     "zones": "node pipeline/build-zones.ts",
     "validate": "node pipeline/validate.ts",
+    "sync-data": "node pipeline/sync-data.ts",
     "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\""
   },
   "devDependencies": {
