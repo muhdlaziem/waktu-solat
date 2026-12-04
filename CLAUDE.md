@@ -21,6 +21,8 @@ pipeline/
   corrections.json     # known typos in e-solat's data, each tied to the value e-solat publishes
   build-zones.ts       # zone polygons per year (mapshaper JS API)
   validate.ts          # sanity checks; fails the workflow on bad data
+  files.ts             # shared paths and JSON helpers
+  mapshaper.d.ts       # types for the one mapshaper call we use
   tsconfig.json        # typecheck only: Node types, includes extension/src/shared
   README.md            # data sources, licences, how to update zones
   zones/               # our zone data, hand-maintained (see "Zones GeoJSON")
@@ -158,11 +160,11 @@ Inputs (pinned in `pipeline/zones/sources.json`, checked by sha256, downloaded a
 
 Our files (`pipeline/zones/`, reviewed by the owner):
 - `districts.json`: every DOSM district → code, from e-solat's zone descriptions and JAKIM's zone reference (`Lampiran B.pdf` on e-solat; dated 2018, so e-solat's current descriptions win on conflict).
-- `splits.json`: zones that cut a district: mukim-based (Hulu Perak → PRK03/PRK04; Rompin → PHG07 mukims Rompin/Endau/Pontian, PHG01 Tioman, rest PHG02) and island parts (Mersing → JHR01 Pulau Aur/Pemanggil).
-- `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK09) as centre + radius around JAKIM's reference coordinates, cut out of the districts underneath so features never overlap. They are approximations.
+- `splits.json`: zones that cut a district, as cut-outs from the district's default code. Sub-district shapes come from geoBoundaries ADM3: Hulu Perak → PRK04 Temengor/Belum (rest PRK03); Rompin → PHG02 Keratong + Bandar Muadzam Shah (rest PHG07; ADM3 has no Mukim Rompin to cut the other way); Gua Musang → KTN01 Mukim Relai (= Daerah Chiku; rest KTN02); Sarawak Suai (Subis) → SWK03, Igan (Matu) → SWK04, Maludam (Pusa) → SWK07. Island parts are picked by a point: Mersing → JHR01 Pulau Aur/Pemanggil, Rompin → PHG01 Tioman. geoBoundaries has no sub-districts for Sabah, so Kinabatangan (split SBH01/SBH02 by e-solat) is wholly SBH01.
+- `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK09) as centre + radius around JAKIM's reference coordinates (Lampiran B; Genting, Fraser, Genting Sempah and Janda Baik geocoded from OpenStreetMap), clipped to their state and cut out of the districts underneath so features never overlap. Circles of different codes must not overlap (the build checks). `clipToState: false` where the reference point falls outside DOSM's state boundary (SWK09 Patarikan lies just inside Sabah). They are approximations.
 - `overrides.json`: per-year changes keyed by year. **Selangor 2027:** from 1 Jan 2027 Selangor moves from 3 zones to 9 per-district zones; new codes unknown as of Dec 2026, so its districts are `null` in 2027 until e-solat lists them (the drift check will flag it). Don't guess codes.
 
-`build-zones.ts` per year: assign codes → apply splits → cut in special zones → `-simplify 10% keep-shapes` → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
+`build-zones.ts` per year: assign codes → `-simplify 10% keep-shapes` on the DOSM districts → apply splits and cut in special zones at full detail (simplifying after the cuts flattens the small circles into chords) → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
 
 Attribution everywhere the polygons are published or bundled (`meta.json`, `pipeline/README.md`, prefs about row): "Zone boundaries: DOSM (Open Data Licence), geoBoundaries (CC BY 4.0)".
 

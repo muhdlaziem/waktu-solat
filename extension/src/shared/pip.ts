@@ -64,7 +64,7 @@ function ringContains(ring: Ring, [lon, lat]: Position): boolean {
     return inside;
 }
 
-function polygonContains([outer, ...holes]: PolygonCoordinates, point: Position): boolean {
+export function polygonContains([outer, ...holes]: PolygonCoordinates, point: Position): boolean {
     return ringContains(outer, point) && !holes.some(hole => ringContains(hole, point));
 }
 

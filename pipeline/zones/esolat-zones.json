@@ -1,0 +1,302 @@
+[
+  {
+    "code": "JHR01",
+    "stateName": "Johor",
+    "description": "Pulau Aur dan Pulau Pemanggil"
+  },
+  {
+    "code": "JHR02",
+    "stateName": "Johor",
+    "description": "Johor Bahru, Kota Tinggi, Mersing, Kulai"
+  },
+  {
+    "code": "JHR03",
+    "stateName": "Johor",
+    "description": "Kluang, Pontian"
+  },
+  {
+    "code": "JHR04",
+    "stateName": "Johor",
+    "description": "Batu Pahat, Muar, Segamat, Gemas Johor, Tangkak"
+  },
+  {
+    "code": "KDH01",
+    "stateName": "Kedah",
+    "description": "Kota Setar, Kubang Pasu, Pokok Sena (Daerah Kecil)"
+  },
+  {
+    "code": "KDH02",
+    "stateName": "Kedah",
+    "description": "Kuala Muda, Yan, Pendang"
+  },
+  {
+    "code": "KDH03",
+    "stateName": "Kedah",
+    "description": "Padang Terap, Sik"
+  },
+  {
+    "code": "KDH04",
+    "stateName": "Kedah",
+    "description": "Baling"
+  },
+  {
+    "code": "KDH05",
+    "stateName": "Kedah",
+    "description": "Bandar Baharu, Kulim"
+  },
+  {
+    "code": "KDH06",
+    "stateName": "Kedah",
+    "description": "Langkawi"
+  },
+  {
+    "code": "KDH07",
+    "stateName": "Kedah",
+    "description": "Puncak Gunung Jerai"
+  },
+  {
+    "code": "KTN01",
+    "stateName": "Kelantan",
+    "description": "Bachok, Kota Bharu, Machang, Pasir Mas, Pasir Puteh, Tanah Merah, Tumpat, Kuala Krai, Mukim Chiku"
+  },
+  {
+    "code": "KTN02",
+    "stateName": "Kelantan",
+    "description": "Gua Musang (Daerah Galas Dan Bertam), Jeli, Jajahan Kecil Lojing"
+  },
+  {
+    "code": "MLK01",
+    "stateName": "Melaka",
+    "description": "SELURUH NEGERI MELAKA"
+  },
+  {
+    "code": "NGS01",
+    "stateName": "Negeri Sembilan",
+    "description": "Tampin, Jempol"
+  },
+  {
+    "code": "NGS02",
+    "stateName": "Negeri Sembilan",
+    "description": "Jelebu, Kuala Pilah, Rembau"
+  },
+  {
+    "code": "NGS03",
+    "stateName": "Negeri Sembilan",
+    "description": "Port Dickson, Seremban"
+  },
+  {
+    "code": "PHG01",
+    "stateName": "Pahang",
+    "description": "Pulau Tioman"
+  },
+  {
+    "code": "PHG02",
+    "stateName": "Pahang",
+    "description": "Kuantan, Pekan, Muadzam Shah"
+  },
+  {
+    "code": "PHG03",
+    "stateName": "Pahang",
+    "description": "Jerantut, Temerloh, Maran, Bera, Chenor, Jengka"
+  },
+  {
+    "code": "PHG04",
+    "stateName": "Pahang",
+    "description": "Bentong, Lipis, Raub"
+  },
+  {
+    "code": "PHG05",
+    "stateName": "Pahang",
+    "description": "Genting Sempah, Janda Baik, Bukit Tinggi"
+  },
+  {
+    "code": "PHG06",
+    "stateName": "Pahang",
+    "description": "Cameron Highlands, Genting Higlands, Bukit Fraser"
+  },
+  {
+    "code": "PHG07",
+    "stateName": "Pahang",
+    "description": "Daerah Rompin, (Mukim Rompin, Mukim Endau, Mukim Pontian)"
+  },
+  {
+    "code": "PLS01",
+    "stateName": "Perlis",
+    "description": "Kangar, Padang Besar, Arau"
+  },
+  {
+    "code": "PNG01",
+    "stateName": "Pulau Pinang",
+    "description": "Seluruh Negeri Pulau Pinang"
+  },
+  {
+    "code": "PRK01",
+    "stateName": "Perak",
+    "description": "Tapah, Slim River, Tanjung Malim"
+  },
+  {
+    "code": "PRK02",
+    "stateName": "Perak",
+    "description": "Kuala Kangsar, Sg. Siput , Ipoh, Batu Gajah, Kampar"
+  },
+  {
+    "code": "PRK03",
+    "stateName": "Perak",
+    "description": "Lenggong, Pengkalan Hulu, Grik"
+  },
+  {
+    "code": "PRK04",
+    "stateName": "Perak",
+    "description": "Temengor, Belum"
+  },
+  {
+    "code": "PRK05",
+    "stateName": "Perak",
+    "description": "Kg Gajah, Teluk Intan, Bagan Datuk, Seri Iskandar, Beruas, Parit, Lumut, Sitiawan, Pulau Pangkor"
+  },
+  {
+    "code": "PRK06",
+    "stateName": "Perak",
+    "description": "Selama, Taiping, Bagan Serai, Parit Buntar"
+  },
+  {
+    "code": "PRK07",
+    "stateName": "Perak",
+    "description": "Bukit Larut"
+  },
+  {
+    "code": "SBH01",
+    "stateName": "Sabah",
+    "description": "Bahagian Sandakan (Timur), Bukit Garam, Semawang, Temanggong, Tambisan, Bandar Sandakan, Sukau"
+  },
+  {
+    "code": "SBH02",
+    "stateName": "Sabah",
+    "description": "Beluran, Telupid, Pinangah, Terusan, Kuamut, Bahagian Sandakan (Barat)"
+  },
+  {
+    "code": "SBH03",
+    "stateName": "Sabah",
+    "description": "Lahad Datu, Silabukan, Kunak, Sahabat, Semporna, Tungku, Bahagian Tawau (Timur)"
+  },
+  {
+    "code": "SBH04",
+    "stateName": "Sabah",
+    "description": "Bandar Tawau, Balong, Merotai, Kalabakan, Bahagian Tawau (Barat)"
+  },
+  {
+    "code": "SBH05",
+    "stateName": "Sabah",
+    "description": "Kudat, Kota Marudu, Pitas, Pulau Banggi, Bahagian Kudat"
+  },
+  {
+    "code": "SBH06",
+    "stateName": "Sabah",
+    "description": "Gunung Kinabalu"
+  },
+  {
+    "code": "SBH07",
+    "stateName": "Sabah",
+    "description": "Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan, Bahagian Pantai Barat"
+  },
+  {
+    "code": "SBH08",
+    "stateName": "Sabah",
+    "description": "Pensiangan, Keningau, Tambunan, Nabawan, Bahagian Pendalaman (Atas)"
+  },
+  {
+    "code": "SBH09",
+    "stateName": "Sabah",
+    "description": "Beaufort, Kuala Penyu, Sipitang, Tenom, Long Pasia, Membakut, Weston, Bahagian Pendalaman (Bawah)"
+  },
+  {
+    "code": "SGR01",
+    "stateName": "Selangor",
+    "description": "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, S.Alam"
+  },
+  {
+    "code": "SGR02",
+    "stateName": "Selangor",
+    "description": "Kuala Selangor, Sabak Bernam"
+  },
+  {
+    "code": "SGR03",
+    "stateName": "Selangor",
+    "description": "Klang, Kuala Langat"
+  },
+  {
+    "code": "SWK01",
+    "stateName": "Sarawak",
+    "description": "Limbang, Lawas, Sundar, Trusan"
+  },
+  {
+    "code": "SWK02",
+    "stateName": "Sarawak",
+    "description": "Miri, Niah, Bekenu, Sibuti, Marudi"
+  },
+  {
+    "code": "SWK03",
+    "stateName": "Sarawak",
+    "description": "Pandan, Belaga, Suai, Tatau, Sebauh, Bintulu"
+  },
+  {
+    "code": "SWK04",
+    "stateName": "Sarawak",
+    "description": "Sibu, Mukah, Dalat, Song, Igan, Oya, Balingian, Kanowit, Kapit"
+  },
+  {
+    "code": "SWK05",
+    "stateName": "Sarawak",
+    "description": "Sarikei, Matu, Julau, Rajang, Daro, Bintangor, Belawai"
+  },
+  {
+    "code": "SWK06",
+    "stateName": "Sarawak",
+    "description": "Lubok Antu, Sri Aman, Roban, Debak, Kabong, Lingga, Engkelili, Betong, Spaoh, Pusa, Saratok"
+  },
+  {
+    "code": "SWK07",
+    "stateName": "Sarawak",
+    "description": "Serian, Simunjan, Samarahan, Sebuyau, Meludam"
+  },
+  {
+    "code": "SWK08",
+    "stateName": "Sarawak",
+    "description": "Kuching, Bau, Lundu, Sematan"
+  },
+  {
+    "code": "SWK09",
+    "stateName": "Sarawak",
+    "description": "Zon Khas (Kampung Patarikan)"
+  },
+  {
+    "code": "TRG01",
+    "stateName": "Terengganu",
+    "description": "Kuala Terengganu, Marang, Kuala Nerus"
+  },
+  {
+    "code": "TRG02",
+    "stateName": "Terengganu",
+    "description": "Besut, Setiu"
+  },
+  {
+    "code": "TRG03",
+    "stateName": "Terengganu",
+    "description": "Hulu Terengganu"
+  },
+  {
+    "code": "TRG04",
+    "stateName": "Terengganu",
+    "description": "Dungun, Kemaman"
+  },
+  {
+    "code": "WLY01",
+    "stateName": "Wilayah Persekutuan",
+    "description": "Kuala Lumpur, Putrajaya"
+  },
+  {
+    "code": "WLY02",
+    "stateName": "Wilayah Persekutuan",
+    "description": "Labuan"
+  }
+]

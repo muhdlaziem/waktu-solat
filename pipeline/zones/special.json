@@ -1,0 +1,11 @@
+[
+  {"code": "KDH07", "name": "Puncak Gunung Jerai", "state": "Kedah", "centre": [100.4417, 5.7875], "radiusKm": 2},
+  {"code": "PRK07", "name": "Bukit Larut", "state": "Perak", "centre": [100.8, 4.8667], "radiusKm": 2},
+  {"code": "PHG05", "name": "Bukit Tinggi", "state": "Pahang", "centre": [101.8213, 3.349], "radiusKm": 3},
+  {"code": "PHG05", "name": "Genting Sempah", "state": "Pahang", "centre": [101.7907, 3.3505], "radiusKm": 2},
+  {"code": "PHG05", "name": "Janda Baik", "state": "Pahang", "centre": [101.8576, 3.3317], "radiusKm": 3},
+  {"code": "PHG06", "name": "Genting Highlands", "state": "Pahang", "centre": [101.7934, 3.4237], "radiusKm": 3},
+  {"code": "PHG06", "name": "Bukit Fraser", "state": "Pahang", "centre": [101.7362, 3.7119], "radiusKm": 3},
+  {"code": "SBH06", "name": "Gunung Kinabalu", "state": "Sabah", "centre": [116.5333, 6.0833], "radiusKm": 4},
+  {"code": "SWK09", "name": "Kampung Patarikan", "state": "Sarawak", "centre": [115.4861, 4.9611], "radiusKm": 2, "clipToState": false, "note": "JAKIM's reference point lies just inside DOSM's Sabah boundary"}
+]

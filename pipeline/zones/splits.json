@@ -1,0 +1,50 @@
+[
+  {
+    "district": "Johor|Mersing",
+    "code": "JHR01",
+    "name": "Pulau Aur dan Pulau Pemanggil",
+    "islandsAt": [[104.52, 2.452], [104.322, 2.58]]
+  },
+  {
+    "district": "Pahang|Rompin",
+    "code": "PHG01",
+    "name": "Pulau Tioman",
+    "islandsAt": [[104.16, 2.79]]
+  },
+  {
+    "district": "Pahang|Rompin",
+    "code": "PHG02",
+    "name": "Muadzam Shah",
+    "mukims": ["MUKIM KERATONG", "BANDAR MUADZAM SHAH I", "BANDAR MUADZAM SHAH II"]
+  },
+  {
+    "district": "Perak|Hulu Perak",
+    "code": "PRK04",
+    "name": "Temengor dan Belum",
+    "mukims": ["MUKIM TEMENGOR", "MUKIM BELUM"]
+  },
+  {
+    "district": "Kelantan|Gua Musang",
+    "code": "KTN01",
+    "name": "Daerah Chiku (Mukim Relai)",
+    "mukims": ["MUKIM RELAI"]
+  },
+  {
+    "district": "Sarawak|Subis",
+    "code": "SWK03",
+    "name": "Suai",
+    "mukims": ["SUAI LAND DISTRICT", "SUAI TOWN DISTRICT"]
+  },
+  {
+    "district": "Sarawak|Pusa",
+    "code": "SWK07",
+    "name": "Meludam",
+    "mukims": ["MALUDAM TOWN DISTRICT"]
+  },
+  {
+    "district": "Sarawak|Matu",
+    "code": "SWK04",
+    "name": "Igan",
+    "mukims": ["IGAN TOWN DISTRICT"]
+  }
+]
