@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit -p extension && tsc -p pipeline",
     "test": "node --test \"tests/**/*.test.ts\"",
     "lint": "eslint .",
-    "format": "prettier --write extension/src extension/ambient.d.ts pipeline tests"
+    "format": "prettier --write \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\"",
+    "pipeline": "node pipeline/fetch.ts",
+    "format:check": "prettier --check \"extension/**/*.ts\" \"pipeline/**/*.ts\" \"tests/**/*.ts\""
   },
   "devDependencies": {
     "@girs/gjs": "^5.6.0",
