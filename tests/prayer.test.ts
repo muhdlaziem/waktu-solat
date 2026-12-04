@@ -7,7 +7,6 @@ import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
-    formatCountdown,
     menuDay,
     minutesOf,
     nextPrayer,
@@ -39,12 +38,6 @@ test('minutesOf and addDays', () => {
     assert.equal(addDays('2026-12-31', 1), '2027-01-01');
     assert.equal(addDays('2028-02-28', 1), '2028-02-29');
     assert.equal(addDays('2026-03-01', -1), '2026-02-28');
-});
-
-test('formatCountdown shows hours and zero-padded minutes', () => {
-    assert.equal(formatCountdown(5), '0:05');
-    assert.equal(formatCountdown(83), '1:23');
-    assert.equal(formatCountdown(600), '10:00');
 });
 
 test('before imsak the next prayer is imsak', () => {

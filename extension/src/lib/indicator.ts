@@ -11,11 +11,10 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {formatCountdown} from '../shared/prayer.ts';
 import type {MenuDay, PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer} from '../shared/schema.ts';
-import {formatHijri, prayerName} from './labels.ts';
+import {formatCountdown, formatHijri, prayerName} from './labels.ts';
 
 export interface IndicatorState {
     /** The zone code and its districts. */
@@ -39,7 +38,7 @@ function panelText(next: UpcomingPrayer, format: PanelFormat): string {
     const countdown = formatCountdown(next.minutesUntil);
     if (format === 'countdown') return countdown;
     if (format === 'name-time') return `${prayerName(next.prayer)} ${next.time}`;
-    /* Translators: prayer name and time left, e.g. "Asr in 1:23" */
+    /* Translators: prayer name and time left, e.g. "Asr in 1h 23m" */
     return _('%s in %s').format(prayerName(next.prayer), countdown);
 }
 

@@ -36,11 +36,6 @@ export function addDays(isoDate: string, count: number): string {
     return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
 }
 
-/** Minutes as `h:mm`. */
-export function formatCountdown(minutes: number): string {
-    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
-}
-
 /** The prayers shown on `day`: imsak is left out where it equals fajr (Perlis). */
 export function prayersOfDay(day: PrayerDay, prayers: readonly Prayer[]): Prayer[] {
     return prayers.filter(prayer => prayer !== 'imsak' || day.imsak !== day.fajr);
