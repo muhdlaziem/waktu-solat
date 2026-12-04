@@ -18,6 +18,7 @@ import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {formatHijri, prayerName} from './labels.ts';
 
 export interface IndicatorState {
+    /** The zone code and its districts. */
     zone: string;
     today: PrayerDay | null;
     /** Today's prayers to list, in order. */
@@ -93,6 +94,8 @@ export class Indicator extends PanelMenu.Button {
 
         const menu = this.menu as PopupMenu.PopupMenu;
         this._zoneItem = addTextItem(menu);
+        this._zoneItem.label.add_style_class_name('waktu-solat-zone');
+        this._zoneItem.label.clutter_text.line_wrap = true;
         this._dateItem = addTextItem(menu);
         this._hijriItem = addTextItem(menu);
         this._statusItem = addTextItem(menu);
@@ -107,7 +110,7 @@ export class Indicator extends PanelMenu.Button {
         const {today, next} = state;
         this._label.text = next ? panelText(next, state.format) : '—';
 
-        setText(this._zoneItem, _('Zone %s').format(state.zone));
+        setText(this._zoneItem, state.zone);
         setText(this._dateItem, today && formatDate(today.date));
         setText(this._hijriItem, today && formatHijri(today.hijri));
         setText(this._statusItem, state.status);

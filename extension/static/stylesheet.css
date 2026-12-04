@@ -4,3 +4,8 @@
 .waktu-solat-prayer:insensitive {
     color: inherit;
 }
+
+/* Some zones list nine districts: wrap them rather than widen the menu. */
+.waktu-solat-zone {
+    max-width: 20em;
+}

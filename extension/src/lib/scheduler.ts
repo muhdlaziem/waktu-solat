@@ -11,13 +11,14 @@ import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js'
 import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, toMytNow} from '../common/clock.ts';
 import type {DataSource} from '../common/source.ts';
+import type {ZoneData} from '../common/zones.ts';
 import {nextPrayer, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow, PanelFormat} from '../shared/prayer.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
 import {PRAYERS} from '../shared/schema.ts';
-import type {Prayer, PrayerDay, ZoneYear} from '../shared/schema.ts';
+import type {Prayer, PrayerDay, ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import type {Indicator} from './indicator.ts';
-import {noTimesThisYear} from './labels.ts';
+import {noTimesThisYear, zoneLabel} from './labels.ts';
 import type {ZoneDetector} from './location.ts';
 import type {Notifier} from './notifier.ts';
 
@@ -30,6 +31,7 @@ const PREFETCH_NEXT_YEAR_FROM_DAY = 15;
 export class Scheduler {
     _settings: Gio.Settings;
     _source: DataSource;
+    _zoneData: ZoneData;
     _indicator: Indicator;
     _notifier: Notifier;
     _detector: ZoneDetector;
@@ -41,17 +43,21 @@ export class Scheduler {
     _date = '';
     /** The zone's times for this year, and for next year from 15 December. */
     _zoneYears: ZoneYear[] = [];
+    /** The zone's entry in this year's zone list, for its district names. */
+    _zoneInfo: ZoneInfo | null = null;
     _status: string | null = null;
 
     constructor(
         settings: Gio.Settings,
         source: DataSource,
+        zoneData: ZoneData,
         indicator: Indicator,
         notifier: Notifier,
         detector: ZoneDetector
     ) {
         this._settings = settings;
         this._source = source;
+        this._zoneData = zoneData;
         this._indicator = indicator;
         this._notifier = notifier;
         this._detector = detector;
@@ -100,7 +106,7 @@ export class Scheduler {
 
         this._render(myt);
         const today = this._days().find(day => day.date === myt.date);
-        if (today) this._notifier.notifyDue(this._zone(), today, myt, this._shownPrayers());
+        if (today) this._notifier.notifyDue(this._zoneLabel(), today, myt, this._shownPrayers());
 
         const msToNextMinute = Math.ceil((60 - now.get_seconds()) * 1000);
         if (this._timerId) GLib.Source.remove(this._timerId);
@@ -131,6 +137,7 @@ export class Scheduler {
             now.get_month() === 12 && now.get_day_of_month() >= PREFETCH_NEXT_YEAR_FROM_DAY;
         if (this._zoneYears[0]?.zone !== zone) {
             this._zoneYears = [];
+            this._zoneInfo = null;
             this._status = null;
             this._render(toMytNow(now));
         }
@@ -142,6 +149,7 @@ export class Scheduler {
                 ? await this._source.getPublishedZoneYear(zone, year + 1, cancellable)
                 : null;
             retired = !current && (await this._source.isRetired(zone, year, cancellable));
+            this._zoneInfo = await this._findZone(zone, year, cancellable);
         } catch (error) {
             if (isCancelled(error)) return;
             throw error;
@@ -155,6 +163,21 @@ export class Scheduler {
             this._explainMissing(zone, year, retired);
         }
         this._render(toMytNow(malaysiaNow()));
+    }
+
+    /** The zone's entry in the year's zone list; null when the list cannot be loaded. */
+    async _findZone(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneInfo | null> {
+        try {
+            const zones = await this._zoneData.getZoneList(year, cancellable);
+            return zones.find(info => info.code === zone) ?? null;
+        } catch (error) {
+            if (isCancelled(error)) throw error;
+            return null;
+        }
     }
 
     /** A zone missing from this year's zone list gets no retries; anything else is retried. */
@@ -182,7 +205,7 @@ export class Scheduler {
         const shown = this._shownPrayers();
         const today = days.find(day => day.date === myt.date) ?? null;
         this._indicator.update({
-            zone: this._zone(),
+            zone: this._zoneLabel(),
             today,
             prayers: today ? prayersOfDay(today, shown) : [],
             next: nextPrayer(days, myt, shown),
@@ -194,6 +217,10 @@ export class Scheduler {
 
     _zone(): string {
         return this._settings.get_string('zone');
+    }
+
+    _zoneLabel(): string {
+        return zoneLabel(this._zone(), this._zoneInfo);
     }
 
     _days(): PrayerDay[] {

@@ -29,10 +29,12 @@ export default class WaktuSolatExtension extends Extension {
         this._indicator = new Indicator(openPreferences);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._notifier = new Notifier(settings, openPreferences);
-        this._detector = new ZoneDetector(settings, new ZoneData(this._source, this.dir), logger);
+        const zoneData = new ZoneData(this._source, this.dir);
+        this._detector = new ZoneDetector(settings, zoneData, logger);
         this._scheduler = new Scheduler(
             settings,
             this._source,
+            zoneData,
             this._indicator,
             this._notifier,
             this._detector

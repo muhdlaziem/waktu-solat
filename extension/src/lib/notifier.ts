@@ -31,7 +31,7 @@ export class Notifier {
     }
 
     /** Notifies each of `prayers` whose time, less the minutes-before setting, is `now`. */
-    notifyDue(zone: string, day: PrayerDay, now: MytNow, prayers: readonly Prayer[]): void {
+    notifyDue(zoneLabel: string, day: PrayerDay, now: MytNow, prayers: readonly Prayer[]): void {
         if (!this._settings.get_boolean('notify')) return;
         if (this._notifiedDate !== day.date) {
             this._notifiedDate = day.date;
@@ -39,7 +39,7 @@ export class Notifier {
         }
 
         const minutesBefore = this._settings.get_int('notify-before-minutes');
-        let body = _('Zone %s').format(zone);
+        let body = zoneLabel;
         if (minutesBefore > 0) {
             const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
             body = `${inMinutes.format(minutesBefore)} · ${body}`;

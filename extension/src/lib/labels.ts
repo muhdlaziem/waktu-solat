@@ -5,7 +5,7 @@
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import type {Prayer} from '../shared/schema.ts';
+import type {Prayer, ZoneInfo} from '../shared/schema.ts';
 
 export function prayerName(prayer: Prayer): string {
     const names: Record<Prayer, string> = {
@@ -19,6 +19,11 @@ export function prayerName(prayer: Prayer): string {
         isha: _('Isha'),
     };
     return names[prayer];
+}
+
+/** `WLY01 · Kuala Lumpur, Putrajaya`, or just the code when the zone list has no entry for it. */
+export function zoneLabel(code: string, info: ZoneInfo | null): string {
+    return info ? `${code} · ${info.districts.join(', ')}` : _('Zone %s').format(code);
 }
 
 export function noTimesThisYear(zone: string, year: number): string {
