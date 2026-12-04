@@ -32,7 +32,8 @@
     <key name="notify-before-minutes" type="i">
       <range min="0" max="60"/>
       <default>0</default>
-      <summary>Minutes before the prayer time to notify</summary>
+      <summary>Minutes before each prayer time to remind</summary>
+      <description>The notification at the prayer time itself is always shown; 0 for no reminder.</description>
     </key>
     <key name="show-imsak" type="b">
       <default>false</default>

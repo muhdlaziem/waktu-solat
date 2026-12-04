@@ -45,6 +45,30 @@ export function prayersOfDay(day: PrayerDay, prayers: readonly Prayer[]): Prayer
     return prayers.filter(prayer => prayer !== 'imsak' || day.imsak !== day.fajr);
 }
 
+export interface DueNotification {
+    prayer: Prayer;
+    /** 0 at the prayer time itself, else the reminder's minutes before it. */
+    minutesBefore: number;
+}
+
+/**
+ * The notifications due at `nowMinutes`: each of `prayers` at its time and, when `minutesBefore`
+ * is above 0, a reminder that many minutes earlier.
+ */
+export function dueNotifications(
+    day: PrayerDay,
+    nowMinutes: number,
+    prayers: readonly Prayer[],
+    minutesBefore: number
+): DueNotification[] {
+    const offsets = minutesBefore > 0 ? [minutesBefore, 0] : [0];
+    return prayersOfDay(day, prayers).flatMap(prayer =>
+        offsets
+            .filter(offset => minutesOf(day[prayer]) - offset === nowMinutes)
+            .map(offset => ({prayer, minutesBefore: offset}))
+    );
+}
+
 /**
  * Finds the first of `prayers` (in day order) after `now`, looking into the next day
  * once today's are over. Returns null when the next day's times are not in `days`.

@@ -8,18 +8,19 @@ import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/ext
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
-import {minutesOf, prayersOfDay} from '../shared/prayer.ts';
+import {dueNotifications} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {noTimesThisYear, prayerName} from './labels.ts';
 
-/** Prayer-time notifications, each at most once per prayer per day. */
+/** Prayer-time notifications and reminders, each at most once a day. */
 export class Notifier {
     _settings: Gio.Settings;
     _openPreferences: () => void;
     _source: MessageTray.Source | null = null;
     _notifiedDate = '';
-    _notifiedPrayers = new Set<Prayer>();
+    /** `<prayer>:<minutes before>` of today's notifications already shown. */
+    _notified = new Set<string>();
 
     constructor(settings: Gio.Settings, openPreferences: () => void) {
         this._settings = settings;
@@ -30,26 +31,26 @@ export class Notifier {
         this._source?.destroy(MessageTray.NotificationDestroyedReason.SOURCE_CLOSED);
     }
 
-    /** Notifies each of `prayers` whose time, less the minutes-before setting, is `now`. */
+    /** Notifies each of `prayers` whose time is `now`, and reminds of those due in the set minutes. */
     notifyDue(zoneLabel: string, day: PrayerDay, now: MytNow, prayers: readonly Prayer[]): void {
         if (!this._settings.get_boolean('notify')) return;
         if (this._notifiedDate !== day.date) {
             this._notifiedDate = day.date;
-            this._notifiedPrayers.clear();
+            this._notified.clear();
         }
 
-        const minutesBefore = this._settings.get_int('notify-before-minutes');
-        let body = zoneLabel;
-        if (minutesBefore > 0) {
-            const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
-            body = `${inMinutes.format(minutesBefore)} · ${body}`;
-        }
+        const reminderMinutes = this._settings.get_int('notify-before-minutes');
+        const due = dueNotifications(day, now.minutes, prayers, reminderMinutes);
+        for (const {prayer, minutesBefore} of due) {
+            const key = `${prayer}:${minutesBefore}`;
+            if (this._notified.has(key)) continue;
+            this._notified.add(key);
 
-        for (const prayer of prayersOfDay(day, prayers)) {
-            if (this._notifiedPrayers.has(prayer)) continue;
-            if (minutesOf(day[prayer]) - minutesBefore !== now.minutes) continue;
-
-            this._notifiedPrayers.add(prayer);
+            let body = zoneLabel;
+            if (minutesBefore > 0) {
+                const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
+                body = `${inMinutes.format(minutesBefore)} · ${body}`;
+            }
             this._show(`${prayerName(prayer)} ${day[prayer]}`, body);
         }
     }

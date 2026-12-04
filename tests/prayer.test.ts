@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
+    dueNotifications,
     formatCountdown,
     minutesOf,
     nextPrayer,
@@ -83,6 +84,17 @@ test('after isha on 31 December the next prayer comes from next year', () => {
 test('returns null when the next day is missing', () => {
     assert.equal(nextPrayer(days2026, {date: '2026-12-31', minutes: 23 * 60}, PRAYERS), null);
     assert.equal(nextPrayer([], {date: '2026-12-03', minutes: 0}, PRAYERS), null);
+});
+
+test('dueNotifications gives the reminder and the notification at the time', () => {
+    const [day] = days2026.filter(d => d.date === '2026-12-03');
+    const asr = minutesOf(day.asr);
+    assert.deepEqual(dueNotifications(day, asr - 10, ['asr', 'maghrib'], 10), [
+        {prayer: 'asr', minutesBefore: 10},
+    ]);
+    assert.deepEqual(dueNotifications(day, asr, ['asr'], 10), [{prayer: 'asr', minutesBefore: 0}]);
+    assert.deepEqual(dueNotifications(day, asr - 10, ['asr'], 0), []);
+    assert.deepEqual(dueNotifications(day, asr, ['dhuhr', 'maghrib'], 0), []);
 });
 
 test('where imsak equals fajr (Perlis), only fajr is shown', () => {

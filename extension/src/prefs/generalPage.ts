@@ -59,8 +59,8 @@ export class GeneralPage extends Adw.PreferencesPage {
         notifyGroup.add(notifyRow);
 
         const beforeRow = new Adw.SpinRow({
-            title: _('Minutes Before'),
-            subtitle: _('0 notifies at the prayer time itself'),
+            title: _('Reminder'),
+            subtitle: _('Minutes before each prayer, as well as at the time; 0 for none'),
             adjustment: new Gtk.Adjustment({lower: 0, upper: 60, step_increment: 1}),
         });
         settings.bind('notify-before-minutes', beforeRow, 'value', Gio.SettingsBindFlags.DEFAULT);
