@@ -215,6 +215,8 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
+A zone that isn't a code (`[A-Z]{3}\d{2}`) gets nothing: codes come from published data (auto-detect, the prefs list) and become a cache file name and a URL path, so a bad one must never reach either.
+
 Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy of that year (every year published at build time) is the fallback; another year's copy is never used, since zones change between years. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
