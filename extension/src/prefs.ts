@@ -18,10 +18,13 @@ export default class WaktuSolatPreferences extends ExtensionPreferences {
         const source = new DataSource(settings, logger);
         const zonePage = new ZonePage(settings, new ZoneData(source, this.dir), logger);
 
+        const generalPage = new GeneralPage(settings);
+
         window.add(zonePage);
-        window.add(new GeneralPage(settings));
+        window.add(generalPage);
         window.connect('close-request', () => {
             zonePage.destroy();
+            generalPage.destroy();
             source.destroy();
             return false;
         });

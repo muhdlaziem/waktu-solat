@@ -5,6 +5,7 @@
 
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -17,8 +18,14 @@ export class GeneralPage extends Adw.PreferencesPage {
         GObject.registerClass({GTypeName: 'WaktuSolatGeneralPage'}, this);
     }
 
+    _settings: Gio.Settings;
+    _settingsHandlerId: number;
+    _soundFileRow: Adw.ActionRow;
+    _resetSoundButton: Gtk.Button;
+
     constructor(settings: Gio.Settings) {
         super({title: _('General'), icon_name: 'preferences-system-symbolic'});
+        this._settings = settings;
 
         const prayersGroup = new Adw.PreferencesGroup({title: _('Prayer Times')});
         this.add(prayersGroup);
@@ -70,6 +77,30 @@ export class GeneralPage extends Adw.PreferencesPage {
         settings.bind('notify', beforeRow, 'sensitive', Gio.SettingsBindFlags.GET);
         notifyGroup.add(beforeRow);
 
+        const soundRow = new Adw.ExpanderRow({
+            title: _('Play a Sound'),
+            subtitle: _('At the prayer time, not with the reminder'),
+            show_enable_switch: true,
+            expanded: true,
+        });
+        settings.bind('notify-sound', soundRow, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('notify', soundRow, 'sensitive', Gio.SettingsBindFlags.GET);
+        notifyGroup.add(soundRow);
+
+        this._soundFileRow = new Adw.ActionRow({title: _('Sound'), use_markup: false});
+        const chooseButton = new Gtk.Button({label: _('Choose…'), valign: Gtk.Align.CENTER});
+        chooseButton.connect('clicked', () => this._chooseSoundFile());
+        this._soundFileRow.add_suffix(chooseButton);
+        this._resetSoundButton = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: _('Use the System Alarm Sound'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        this._resetSoundButton.connect('clicked', () => settings.reset('notify-sound-file'));
+        this._soundFileRow.add_suffix(this._resetSoundButton);
+        soundRow.add_row(this._soundFileRow);
+
         const dataGroup = new Adw.PreferencesGroup({
             title: _('Data'),
             description: _('Not affiliated with or endorsed by JAKIM or DOSM.'),
@@ -101,5 +132,38 @@ export class GeneralPage extends Adw.PreferencesPage {
         urlRow.connect('apply', () => settings.set_string('data-base-url', urlRow.text));
         sourceRow.add_row(urlRow);
         dataGroup.add(sourceRow);
+
+        this._settingsHandlerId = settings.connect('changed::notify-sound-file', () =>
+            this._showSoundFile()
+        );
+        this._showSoundFile();
+    }
+
+    destroy(): void {
+        this._settings.disconnect(this._settingsHandlerId);
+    }
+
+    _showSoundFile(): void {
+        const path = this._settings.get_string('notify-sound-file');
+        this._soundFileRow.subtitle = path ? GLib.path_get_basename(path) : _('System alarm sound');
+        this._resetSoundButton.visible = path !== '';
+    }
+
+    _chooseSoundFile(): void {
+        const dialog = new Gtk.FileDialog({
+            title: _('Choose a Sound'),
+            default_filter: new Gtk.FileFilter({name: _('Audio'), mime_types: ['audio/*']}),
+        });
+        dialog.open(this.get_root() as Gtk.Window, null, (_dialog, result) => {
+            try {
+                const path = dialog.open_finish(result).get_path();
+                if (path) this._settings.set_string('notify-sound-file', path);
+            } catch (error) {
+                const dismissed =
+                    error instanceof GLib.Error &&
+                    error.matches(Gtk.DialogError, Gtk.DialogError.DISMISSED);
+                if (!dismissed) throw error;
+            }
+        });
     }
 }
