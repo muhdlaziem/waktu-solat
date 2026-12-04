@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import {ESOLAT_API_URL, takwimQuery, yearRange} from '../extension/src/shared/esolatApi.ts';
 import {decodeEntities} from '../extension/src/shared/normalize.ts';
 import type {RawEsolatResponse} from '../extension/src/shared/schema.ts';
 
@@ -102,13 +103,16 @@ export async function fetchZoneList(): Promise<EsolatZone[]> {
     return parseZoneOptions(await requestText(BASE_URL));
 }
 
+function takwimUrl(period: 'duration' | 'month', zone: string): string {
+    return `${ESOLAT_API_URL}?${new URLSearchParams(takwimQuery(period, zone))}`;
+}
+
 export function fetchYear(zone: string, year: number): Promise<RawEsolatResponse> {
-    const url = `${BASE_URL}index.php?r=esolatApi%2Ftakwimsolat&period=duration&zone=${zone}`;
-    const body = new URLSearchParams({datestart: `${year}-01-01`, dateend: `${year}-12-31`});
-    return requestJson(url, {method: 'POST', body});
+    const body = new URLSearchParams(yearRange(year));
+    return requestJson(takwimUrl('duration', zone), {method: 'POST', body});
 }
 
 /** The month endpoint is the only one that returns the qibla bearing. */
 export function fetchMonth(zone: string): Promise<RawEsolatResponse> {
-    return requestJson(`${BASE_URL}index.php?r=esolatApi/TakwimSolat&period=month&zone=${zone}`);
+    return requestJson(takwimUrl('month', zone));
 }

@@ -59,6 +59,7 @@ extension/
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
       schema.ts        # types for the v1 data contract
+      esolatApi.ts     # e-solat endpoint, query and year range (pipeline + direct client)
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
       prayer.ts        # next-prayer computation from a day list + "now"
@@ -208,11 +209,11 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`).
+3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
-Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December.
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy (latest year at build time) is the fallback. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
 

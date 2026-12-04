@@ -6,14 +6,13 @@
 import type Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 
+import {ESOLAT_API_URL, takwimQuery, yearRange} from '../shared/esolatApi.ts';
 import {buildZoneYear, normalizeDays} from '../shared/normalize.ts';
 import type {RawEsolatResponse, ZoneYear} from '../shared/schema.ts';
 import {sendJson} from './http.ts';
 
-const API_URL = 'https://www.e-solat.gov.my/index.php';
-
 function apiUrl(period: 'duration' | 'month', zone: string): string {
-    return `${API_URL}?${Soup.form_encode_hash({r: 'esolatApi/TakwimSolat', period, zone})}`;
+    return `${ESOLAT_API_URL}?${Soup.form_encode_hash(takwimQuery(period, zone))}`;
 }
 
 /**
@@ -26,7 +25,7 @@ export async function fetchEsolatYear(
     year: number,
     cancellable: Gio.Cancellable
 ): Promise<ZoneYear | null> {
-    const range = Soup.form_encode_hash({datestart: `${year}-01-01`, dateend: `${year}-12-31`});
+    const range = Soup.form_encode_hash(yearRange(year));
     const yearMessage = Soup.Message.new_from_encoded_form('POST', apiUrl('duration', zone), range);
     const days = normalizeDays(
         await sendJson<RawEsolatResponse>(session, yearMessage, cancellable)

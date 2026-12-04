@@ -6,7 +6,7 @@
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 
-import type {ZoneYear} from '../shared/schema.ts';
+import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import {isCancelled, readCache, writeCache} from './cache.ts';
 import {fetchEsolatYear} from './esolat.ts';
 import {HttpError, sendJson} from './http.ts';
@@ -37,20 +37,38 @@ export class DataSource {
         this._session.abort();
     }
 
-    /** The published file, or e-solat when that is missing or for another zone or year. */
+    /**
+     * The published file. When Pages has none, e-solat, unless Pages' zone list for the year
+     * leaves the zone out: then e-solat has nothing either, and asking on every refresh is
+     * wasted load on it.
+     */
     getZoneYear(
         zone: string,
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
         return this._cached(`${year}-${zone}.json`, cancellable, async () => {
-            const published = await this._fetchPublished<ZoneYear>(
-                `${year}/${zone}.json`,
-                cancellable
-            );
-            if (published?.zone === zone && published.year === year) return published;
+            const published = await this._fetchPublishedZoneYear(zone, year, cancellable);
+            if (published || (await this.isRetired(zone, year, cancellable))) return published;
             return this._fetchFromEsolat(zone, year, cancellable);
         });
+    }
+
+    /** Cache and Pages only, for prefetching a year that may not be published yet. */
+    getPublishedZoneYear(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        return this._cached(`${year}-${zone}.json`, cancellable, () =>
+            this._fetchPublishedZoneYear(zone, year, cancellable)
+        );
+    }
+
+    /** True when the published zone list for `year` exists and leaves `zone` out. */
+    async isRetired(zone: string, year: number, cancellable: Gio.Cancellable): Promise<boolean> {
+        const zones = await this.getYearFile<ZoneInfo[]>(year, 'zones.json', cancellable);
+        return zones !== null && !zones.some(info => info.code === zone);
     }
 
     getYearFile<T>(
@@ -76,6 +94,15 @@ export class DataSource {
         if (!fetched) return cached?.data ?? null;
         await writeCache(cacheName, fetched, cancellable);
         return fetched;
+    }
+
+    async _fetchPublishedZoneYear(
+        zone: string,
+        year: number,
+        cancellable: Gio.Cancellable
+    ): Promise<ZoneYear | null> {
+        const file = await this._fetchPublished<ZoneYear>(`${year}/${zone}.json`, cancellable);
+        return file?.zone === zone && file.year === year ? file : null;
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {

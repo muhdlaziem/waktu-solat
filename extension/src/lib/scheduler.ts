@@ -14,7 +14,7 @@ import type {DataSource} from '../common/source.ts';
 import {nextPrayer, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow, PanelFormat} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
-import type {Prayer, PrayerDay, ZoneInfo, ZoneYear} from '../shared/schema.ts';
+import type {Prayer, PrayerDay, ZoneYear} from '../shared/schema.ts';
 import type {Indicator} from './indicator.ts';
 import {noTimesThisYear} from './labels.ts';
 import type {ZoneDetector} from './location.ts';
@@ -135,13 +135,13 @@ export class Scheduler {
             this._render(toMytNow(now));
         }
 
-        let current, next, zones;
+        let current, next, retired;
         try {
             current = await this._source.getZoneYear(zone, year, cancellable);
-            next = prefetch ? await this._source.getZoneYear(zone, year + 1, cancellable) : null;
-            zones = current
-                ? null
-                : await this._source.getYearFile<ZoneInfo[]>(year, 'zones.json', cancellable);
+            next = prefetch
+                ? await this._source.getPublishedZoneYear(zone, year + 1, cancellable)
+                : null;
+            retired = !current && (await this._source.isRetired(zone, year, cancellable));
         } catch (error) {
             if (isCancelled(error)) return;
             throw error;
@@ -152,14 +152,14 @@ export class Scheduler {
             this._status = null;
             this._retryCount = 0;
         } else {
-            this._explainMissing(zone, year, zones);
+            this._explainMissing(zone, year, retired);
         }
         this._render(toMytNow(malaysiaNow()));
     }
 
     /** A zone missing from this year's zone list gets no retries; anything else is retried. */
-    _explainMissing(zone: string, year: number, zones: ZoneInfo[] | null): void {
-        if (zones && !zones.some(info => info.code === zone)) {
+    _explainMissing(zone: string, year: number, retired: boolean): void {
+        if (retired) {
             this._status = noTimesThisYear(zone, year);
             if (this._settings.get_boolean('auto-detect')) this._detector.detectIfDue();
             else this._notifier.notifyZoneRetired(zone, year);
