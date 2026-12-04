@@ -4,6 +4,7 @@
 // and can maintain this code.
 
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
 import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
@@ -81,12 +82,16 @@ export class DataSource {
         );
     }
 
-    /** A cache younger than a week, else `fetch` (cached on success), else a cache of any age. */
+    /**
+     * A cache younger than a week, else `fetch` (cached on success), else a cache of any age.
+     * Each data URL has a cache folder of its own, so that changing the URL takes effect at once.
+     */
     async _cached<T>(
-        cacheName: string,
+        name: string,
         cancellable: Gio.Cancellable,
         fetch: () => Promise<T | null>
     ): Promise<T | null> {
+        const cacheName = `${GLib.uri_escape_string(this._baseUrl(), null, false)}/${name}`;
         const cached = await readCache<T>(cacheName, cancellable);
         if (cached && cached.ageSeconds < MAX_CACHE_AGE_SECONDS) return cached.data;
 
@@ -106,8 +111,7 @@ export class DataSource {
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {
-        const baseUrl = this._settings.get_string('data-base-url');
-        const url = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${path}`;
+        const url = `${this._baseUrl()}${path}`;
         try {
             return await sendJson<T>(this._session, Soup.Message.new('GET', url), cancellable);
         } catch (error) {
@@ -116,6 +120,11 @@ export class DataSource {
                 console.warn(`Could not fetch ${url}: ${error}`);
             return null;
         }
+    }
+
+    _baseUrl(): string {
+        const url = this._settings.get_string('data-base-url');
+        return url.endsWith('/') ? url : `${url}/`;
     }
 
     async _fetchFromEsolat(

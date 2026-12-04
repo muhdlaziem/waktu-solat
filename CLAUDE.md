@@ -54,7 +54,7 @@ extension/
       source.ts        # fetch chain: cache → Pages → e-solat direct → stale cache; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
       http.ts          # Soup 3 JSON request helper
-      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<yyyy>-<zone>.json
+      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<escaped data URL>/<yyyy>-<zone>.json
       clock.ts         # current time in Malaysia (fixed UTC+8)
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/

@@ -186,6 +186,10 @@ export class ZoneDetector {
             () => {
                 if (this._settings.get_int64('last-detected') === 0) this._detectNow();
             },
+            'changed::data-base-url',
+            () => {
+                this._zones = null;
+            },
             this
         );
         this._locationSettings.connectObject('changed::enabled', () => this._sync(), this);
