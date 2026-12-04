@@ -59,11 +59,12 @@ function checkZoneList(live: EsolatZone[], snapshot: EsolatZone[]): void {
     }
 }
 
-function checkZoneYear(file: ZoneYear, code: string, year: number): void {
+/** Next year may stop short of 31 December while JAKIM is still publishing it. */
+function checkZoneYear(file: ZoneYear, code: string, year: number, isNextYear: boolean): void {
     const expectedDays = isLeapYear(year) ? 366 : 365;
     if (file.zone !== code || file.year !== year)
         fail(`${year}/${code}: header says ${file.zone} ${file.year}`);
-    if (file.days.length !== expectedDays)
+    if (isNextYear ? file.days.length > expectedDays : file.days.length !== expectedDays)
         fail(`${year}/${code}: ${file.days.length} days, expected ${expectedDays}`);
     if (file.days[0]?.date !== `${year}-01-01`)
         fail(`${year}/${code}: does not start on 1 January`);
@@ -78,11 +79,13 @@ function checkZoneYear(file: ZoneYear, code: string, year: number): void {
     });
 }
 
+/** Polygons may use the `unpublished` codes: zones e-solat lists with no `year` data yet. */
 function checkGeojson(
     year: number,
     geojson: ZoneCollection,
     zones: ZoneInfo[],
-    overrides: YearOverrides
+    overrides: YearOverrides,
+    unpublished: Set<string>
 ): void {
     const codes = new Set(zones.map(zone => zone.code));
     const pending = new Set(
@@ -96,12 +99,12 @@ function checkGeojson(
         if (code === null) {
             if (!pending.has(properties.name))
                 fail(`${year}/zones.geojson: ${properties.name} has no code`);
-        } else if (!codes.has(code)) {
+        } else if (codes.has(code)) {
+            covered.add(code);
+        } else if (!unpublished.has(code)) {
             fail(
                 `${year}/zones.geojson: ${properties.name} uses ${code}, which has no ${year} data`
             );
-        } else {
-            covered.add(code);
         }
     }
     for (const code of codes) {
@@ -130,13 +133,17 @@ async function fetchPublished<T>(path: string): Promise<T | null> {
     return (await response.json()) as T;
 }
 
-async function checkNothingShrinks(dayCounts: Map<string, number>): Promise<void> {
+/** Past years may go: from 1 January the build no longer fetches last year. */
+async function checkNothingShrinks(
+    dayCounts: Map<string, number>,
+    thisYear: number
+): Promise<void> {
     const published = await fetchPublished<Meta>('meta.json');
     if (!published) {
         console.warn('Nothing published yet; skipping the shrink check.');
         return;
     }
-    for (const year of published.years) {
+    for (const year of published.years.filter(candidate => candidate >= thisYear)) {
         const zones = (await fetchPublished<ZoneInfo[]>(`${year}/zones.json`)) ?? [];
         for (const {code} of zones) {
             const file = await fetchPublished<ZoneYear>(`${year}/${code}.json`);
@@ -163,19 +170,20 @@ async function main(): Promise<void> {
 
     const dayCounts = new Map<string, number>();
     for (const year of meta.years) {
+        const isNextYear = year > thisYear;
         const zones = await readJson<ZoneInfo[]>(`${SITE_V1_DIR}/${year}/zones.json`);
         for (const {code} of zones) {
             const file = await readJson<ZoneYear>(`${SITE_V1_DIR}/${year}/${code}.json`);
-            checkZoneYear(file, code, year);
+            checkZoneYear(file, code, year, isNextYear);
             dayCounts.set(`${year}/${code}`, file.days.length);
         }
-        if (year === thisYear) {
-            const listed = new Set(zones.map(zone => zone.code));
-            const retired = new Set(overrides[year]?.retired ?? []);
-            for (const {code} of live) {
-                if (!listed.has(code) && !retired.has(code))
-                    fail(`${year}/${code}: no data this year`);
-            }
+        const listed = new Set(zones.map(zone => zone.code));
+        const retired = new Set(overrides[year]?.retired ?? []);
+        const unpublished = new Set(
+            live.map(zone => zone.code).filter(code => !listed.has(code) && !retired.has(code))
+        );
+        if (!isNextYear) {
+            for (const code of unpublished) fail(`${year}/${code}: no data this year`);
         }
         const geojsonPath = `${SITE_V1_DIR}/${year}/zones.geojson`;
         if (!existsSync(geojsonPath)) {
@@ -183,11 +191,11 @@ async function main(): Promise<void> {
             continue;
         }
         const geojson = await readJson<ZoneCollection>(geojsonPath);
-        checkGeojson(year, geojson, zones, overrides[year] ?? {});
+        checkGeojson(year, geojson, zones, overrides[year] ?? {}, unpublished);
         checkCheckpoints(year, geojson, checkpoints);
     }
 
-    if (!values.force) await checkNothingShrinks(dayCounts);
+    if (!values.force) await checkNothingShrinks(dayCounts, thisYear);
 
     if (failures.length > 0) {
         console.error(`Validation failed:\n- ${failures.join('\n- ')}`);
