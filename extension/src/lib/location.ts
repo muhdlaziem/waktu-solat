@@ -162,9 +162,9 @@ class LocationClient {
 /**
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
- * polygons. "Detect now" (`last-detected` set to 0) connects a new client, which GeoClue gives
- * its best location whatever the old client's threshold held back; when not following, it
- * stops after that fix.
+ * polygons. "Detect now" (`detect-requested` set to the time) connects a new client, which
+ * GeoClue gives its best location whatever the old client's threshold held back; when not
+ * following, it stops after that fix.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -185,10 +185,8 @@ export class ZoneDetector {
         this._settings.connectObject(
             'changed::auto-detect',
             () => this._sync(),
-            'changed::last-detected',
-            () => {
-                if (this._settings.get_int64('last-detected') === 0) this._detectNow();
-            },
+            'changed::detect-requested',
+            () => this._detectNow(),
             'changed::data-base-url',
             () => {
                 this._zones = null;
@@ -196,8 +194,7 @@ export class ZoneDetector {
             this
         );
         this._locationSettings.connectObject('changed::enabled', () => this._sync(), this);
-        if (this._isDetectPending()) this._connect();
-        else this._sync();
+        if (this._isDetectPending() || this.isFollowing()) this._connect();
     }
 
     destroy(): void {
@@ -235,12 +232,12 @@ export class ZoneDetector {
     }
 
     /**
-     * A stored 0 is a "Detect now" that no detector answered: made while the extension was
-     * disabled, or cut short by the lock screen. Prefs writing 0 again would change nothing, so
-     * it is answered here. The default, also 0, means never detected.
+     * A "Detect now" newer than the last result: made while the extension was disabled, or cut
+     * short by the lock screen.
      */
     _isDetectPending(): boolean {
-        return this._settings.get_user_value('last-detected')?.get_int64() === 0;
+        const requested = this._settings.get_int64('detect-requested');
+        return requested > Math.abs(this._settings.get_int64('last-detected'));
     }
 
     /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
@@ -333,10 +330,7 @@ export class ZoneDetector {
         return zones;
     }
 
-    /**
-     * Stores minus the time of the attempt: never 0, so that "Detect now" setting 0 is always a
-     * change.
-     */
+    /** Stores minus the time of the attempt, so that prefs can tell a failure from a success. */
     _recordFailure(): void {
         this._settings.set_int64('last-detected', -unixNow());
     }

@@ -11,7 +11,7 @@ import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {isCancelled} from '../common/cache.ts';
-import {malaysiaNow} from '../common/clock.ts';
+import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
@@ -44,7 +44,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         this._detectRow = new Adw.ActionRow({title: _('Detect Now')});
         const detectButton = new Gtk.Button({label: _('Detect'), valign: Gtk.Align.CENTER});
-        detectButton.connect('clicked', () => settings.set_int64('last-detected', 0));
+        detectButton.connect('clicked', () => settings.set_int64('detect-requested', unixNow()));
         this._detectRow.add_suffix(detectButton);
         locationGroup.add(this._detectRow);
 

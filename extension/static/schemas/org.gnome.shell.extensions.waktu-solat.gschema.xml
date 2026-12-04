@@ -13,7 +13,12 @@
     <key name="last-detected" type="x">
       <default>0</default>
       <summary>Unix time of the last location detection</summary>
-      <description>Set to 0 to detect again now. A negative value is minus the time of a detection that failed.</description>
+      <description>0 if never detected. A negative value is minus the time of a detection that failed.</description>
+    </key>
+    <key name="detect-requested" type="x">
+      <default>0</default>
+      <summary>Unix time of the last request to detect the zone now</summary>
+      <description>Set to the current time to detect again now.</description>
     </key>
     <key name="retired-notified" type="s">
       <default>''</default>
