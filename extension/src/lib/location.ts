@@ -170,8 +170,9 @@ export class ZoneDetector {
     _settings: Gio.Settings;
     _locationSettings: Gio.Settings;
     _zoneData: ZoneData;
-    _cancellable: Gio.Cancellable;
     _client: LocationClient | null = null;
+    /** The zone check in flight; disconnecting cancels it, so that it cannot set the zone later. */
+    _checkCancellable: Gio.Cancellable | null = null;
     _zones: {year: number; zones: IndexedZone[]} | null = null;
     _timeoutId = 0;
     _reconnectId = 0;
@@ -181,7 +182,6 @@ export class ZoneDetector {
         this._settings = settings;
         this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
         this._zoneData = zoneData;
-        this._cancellable = new Gio.Cancellable();
         this._settings.connectObject(
             'changed::auto-detect',
             () => this._sync(),
@@ -208,7 +208,6 @@ export class ZoneDetector {
         this._settings.disconnectObject(this);
         this._locationSettings.disconnectObject(this);
         this._disconnect();
-        this._cancellable.cancel();
     }
 
     isFollowing(): boolean {
@@ -291,6 +290,8 @@ export class ZoneDetector {
         this._timeoutId = 0;
         if (this._reconnectId) GLib.Source.remove(this._reconnectId);
         this._reconnectId = 0;
+        this._checkCancellable?.cancel();
+        this._checkCancellable = null;
         this._client?.destroy();
         this._client = null;
         this._zones = null;
@@ -301,8 +302,11 @@ export class ZoneDetector {
      * when it is too rough to tell zones apart.
      */
     async _check({point, accuracyKm}: Fix): Promise<void> {
+        this._checkCancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this._checkCancellable = cancellable;
         try {
-            const zones = await this._zonesFor(malaysiaNow().get_year());
+            const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
             const codes = zonesWithin(zones, point, accuracyKm);
             if (codes.length > 1) {
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
@@ -323,9 +327,9 @@ export class ZoneDetector {
     }
 
     /** The year's zones, kept while following so that each move does not load them again. */
-    async _zonesFor(year: number): Promise<IndexedZone[]> {
+    async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
         if (this._zones?.year === year) return this._zones.zones;
-        const zones = await this._zoneData.getZones(year, this._cancellable);
+        const zones = await this._zoneData.getZones(year, cancellable);
         if (this.isFollowing()) this._zones = {year, zones};
         return zones;
     }
