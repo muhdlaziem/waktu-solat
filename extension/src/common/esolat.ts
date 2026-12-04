@@ -7,7 +7,7 @@ import type Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 
 import {ESOLAT_API_URL, takwimQuery, yearRange} from '../shared/esolatApi.ts';
-import {buildZoneYear, normalizeDays} from '../shared/normalize.ts';
+import {buildZoneYear, coversYear, normalizeDays} from '../shared/normalize.ts';
 import type {RawEsolatResponse, ZoneYear} from '../shared/schema.ts';
 import {sendJson} from './http.ts';
 
@@ -17,7 +17,8 @@ function apiUrl(period: 'duration' | 'month', zone: string): string {
 
 /**
  * Fetches a full year straight from e-solat: one request for the times, one for the qibla
- * bearing, which only the month view returns. Null when e-solat has no data for the year.
+ * bearing, which only the month view returns. Null when e-solat has no data for the year, or
+ * only part of it: that would be cached for a week and leave the panel blank once it ran out.
  */
 export async function fetchEsolatYear(
     session: Soup.Session,
@@ -30,7 +31,7 @@ export async function fetchEsolatYear(
     const days = normalizeDays(
         await sendJson<RawEsolatResponse>(session, yearMessage, cancellable)
     );
-    if (!days) return null;
+    if (!days || !coversYear(days, year)) return null;
 
     const monthMessage = Soup.Message.new('GET', apiUrl('month', zone));
     const month = await sendJson<RawEsolatResponse>(session, monthMessage, cancellable);

@@ -210,7 +210,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
+3. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). A year that does not run from 1 January to 31 December counts as no data, so it is never cached. Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
 4. Stale cache of any age.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
