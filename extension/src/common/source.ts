@@ -116,7 +116,8 @@ export class DataSource {
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
         const file = await this._fetchPublished<ZoneYear>(`${year}/${zone}.json`, cancellable);
-        return file?.zone === zone && file.year === year ? file : null;
+        const valid = file?.zone === zone && file.year === year && Array.isArray(file.days);
+        return valid ? file : null;
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {
