@@ -19,11 +19,15 @@ import {noTimesThisYear, prayerName} from './labels.ts';
 /** The five daily prayers, the only ones called with the azan. */
 const AZAN_PRAYERS: readonly Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
+/** Shell holds banners back while a window is fullscreen; a sound that late is skipped. */
+const MAX_DELAY_MS = 60 * 1000;
+
 /**
  * The prayer-time sound. Shell plays a notification's sound only when it shows the banner (not in
  * Do Not Disturb). A chosen file plays through GStreamer, which reads MP3 as well as WAV and Ogg,
- * or through Shell's own player (WAV and Ogg only) where GStreamer is missing. It stops when the
- * notification is dismissed: a file can be a whole azan.
+ * or through Shell's own player (WAV and Ogg only) where GStreamer is missing; a file that cannot
+ * play falls back to the alarm. It stops when the notification is dismissed: a file can be a
+ * whole azan.
  */
 class PrayerSound extends MessageTray.Sound {
     static {
@@ -32,6 +36,7 @@ class PrayerSound extends MessageTray.Sound {
 
     _file: Gio.File | null;
     _logger: Logger;
+    _createdAt = Date.now();
     _cancellable = new Gio.Cancellable();
     _stopPlayback: (() => void) | null = null;
 
@@ -42,21 +47,30 @@ class PrayerSound extends MessageTray.Sound {
     }
 
     play(): void {
-        const player = global.display.get_sound_player();
-        const file = this._file;
-        if (!file) {
-            player.play_from_theme('alarm-clock-elapsed', _('Waktu Solat'), this._cancellable);
-            return;
-        }
-
-        this._playWithGstreamer(file).catch((error: unknown) => {
-            this._logger.warn(`No GStreamer (${String(error)}), so only WAV and Ogg play`);
-            player.play_from_file(file, _('Waktu Solat'), this._cancellable);
-        });
+        if (Date.now() - this._createdAt > MAX_DELAY_MS) return;
+        if (this._file) this._playFile(this._file);
+        else this._playAlarm();
     }
 
     stop(): void {
         this._cancellable.cancel();
+        this._stopFile();
+    }
+
+    _playAlarm(): void {
+        const player = global.display.get_sound_player();
+        player.play_from_theme('alarm-clock-elapsed', _('Waktu Solat'), this._cancellable);
+    }
+
+    _playFile(file: Gio.File): void {
+        this._playWithGstreamer(file).catch((error: unknown) => {
+            this._logger.warn(`GStreamer failed (${String(error)}); Shell plays only WAV and Ogg`);
+            const player = global.display.get_sound_player();
+            player.play_from_file(file, _('Waktu Solat'), this._cancellable);
+        });
+    }
+
+    _stopFile(): void {
         this._stopPlayback?.();
         this._stopPlayback = null;
     }
@@ -70,15 +84,18 @@ class PrayerSound extends MessageTray.Sound {
         const playbin = Gst.ElementFactory.make('playbin', null);
         if (!playbin) throw new Error('no playbin element');
         playbin.set_property('uri', file.get_uri());
+        // A video track must never open a window from inside the compositor.
+        playbin.set_property('video-sink', Gst.ElementFactory.make('fakesink', null));
 
         const bus = playbin.get_bus()!;
         bus.add_watch(GLib.PRIORITY_DEFAULT, (_bus, message) => {
+            if (message.type === Gst.MessageType.EOS) this._stopFile();
             if (message.type === Gst.MessageType.ERROR) {
                 const [error] = message.parse_error();
                 this._logger.warn(`Cannot play ${file.get_path()}: ${error?.message}`);
+                this._stopFile();
+                this._playAlarm();
             }
-            if (message.type === Gst.MessageType.EOS || message.type === Gst.MessageType.ERROR)
-                this.stop();
             return GLib.SOURCE_CONTINUE;
         });
         this._stopPlayback = () => {
@@ -95,6 +112,7 @@ export class Notifier {
     _openPreferences: () => void;
     _logger: Logger;
     _source: MessageTray.Source | null = null;
+    _sound: PrayerSound | null = null;
     _notifiedDate = '';
     /** `<prayer>:<minutes before>` of today's notifications already shown. */
     _notified = new Set<string>();
@@ -107,6 +125,11 @@ export class Notifier {
 
     destroy(): void {
         this._source?.destroy(MessageTray.NotificationDestroyedReason.SOURCE_CLOSED);
+    }
+
+    /** Stops the prayer sound, before a suspend that does not lock the screen (and so disable us). */
+    stopSound(): void {
+        this._sound?.stop();
     }
 
     /** Notifies each of `prayers` whose time is `now`, and reminds of those due in the set minutes. */
@@ -160,7 +183,10 @@ export class Notifier {
     _show(title: string, body: string, sound: PrayerSound | null = null): MessageTray.Notification {
         const source = this._ensureSource();
         const notification = new MessageTray.Notification({source, title, body, sound});
-        if (sound) notification.connect('destroy', () => sound.stop());
+        if (sound) {
+            this._sound = sound;
+            notification.connect('destroy', () => sound.stop());
+        }
         source.addNotification(notification);
         return notification;
     }

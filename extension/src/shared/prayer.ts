@@ -36,9 +36,9 @@ export function addDays(isoDate: string, count: number): string {
     return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
 }
 
-/** Whether an ISO date (`2026-12-04`) is a Friday; date-only ISO strings parse as UTC. */
 export function isFriday(isoDate: string): boolean {
-    return new Date(isoDate).getUTCDay() === 5;
+    const [year, month, day] = isoDate.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 5;
 }
 
 /** Whether an ISO Hijri date (`1447-09-01`) falls in Ramadan, the ninth month. */

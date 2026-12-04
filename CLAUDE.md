@@ -242,18 +242,20 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Keys:
   - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = never; negative = minus the time of a failed detection, so that prefs can say so), `detect-requested` (x: Unix time of the last "Detect now"; always a change, unlike writing a key its current value, for which GSettings emits nothing)
   - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
-  - `notify` (b, true), `notify-before-minutes` (i, 0)
+  - `notify` (b, true), `notify-before-minutes` (i, 0: minutes before each prayer to remind, on top of the notification at the time; 0 = no reminder)
+  - `notify-sound` (b, false), `notify-sound-file` (s: audio file path; empty = the sound theme's `alarm-clock-elapsed`)
   - `show-imsak`, `show-dhuha` (b)
   - `panel-format` (s: `name-countdown` | `name-time` | `countdown`)
   - `data-base-url` (s, default Pages URL), lets users/devs point elsewhere
 
 ### Scheduler
 
-- Countdown has minute precision (`h:mm`). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
+- Countdown has minute precision (`1h 23m`, or `23m` under an hour). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
 - Build times as `GLib.DateTime` in Malaysia time, not system TZ: `common/clock.ts` uses a fixed UTC+8 offset (Malaysia has had no DST since 1982).
 - Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
-- The same entries are listed, counted down to and notified: fajr, syuruk, dhuhr, asr, maghrib, isha, plus imsak and dhuha when their settings are on.
+- The same entries are listed, counted down to and notified: fajr, syuruk, dhuhr, asr, maghrib, isha, plus imsak and dhuha when their settings are on. Imsak is also listed on every day of Ramadan (Hijri month 9), whatever its setting, except where it equals fajr. On Fridays dhuhr is named Jumaat.
+- Sound (`notify-sound`): only with the notification at fajr, dhuhr, asr, maghrib and isha; never imsak, syuruk, dhuha or reminders. It rides on Shell's `Notification.sound`, so Shell plays it only when it shows the banner (Do Not Disturb keeps it quiet). A chosen file plays through GStreamer (`gi://Gst`, imported on first play so the extension loads without it; Shell's libcanberra player reads only WAV and Ogg and is the fallback), with video sent to a `fakesink`. A file that cannot play falls back to the alarm. The sound stops when its notification is destroyed or the system goes to sleep, and is skipped when the banner shows over a minute late (Shell holds banners back during fullscreen). `Gst.init` can rescan GStreamer's plugin registry (through GStreamer's own `gst-plugin-scanner`) on the first play after a plugin update.
 
 ### Idioms and EGO compliance (mandatory)
 

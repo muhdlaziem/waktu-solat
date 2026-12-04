@@ -79,7 +79,8 @@ export class Scheduler {
         LoginManager.getLoginManager().connectObject(
             'prepare-for-sleep',
             (_manager: unknown, aboutToSuspend: boolean) => {
-                if (!aboutToSuspend) this._onResume();
+                if (aboutToSuspend) this._notifier.stopSound();
+                else this._onResume();
             },
             this
         );

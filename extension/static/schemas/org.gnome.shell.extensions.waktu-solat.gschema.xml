@@ -37,7 +37,8 @@
     </key>
     <key name="notify-sound" type="b">
       <default>false</default>
-      <summary>Play a sound with the notification at each prayer time</summary>
+      <summary>Play a sound with the notification at the five daily prayers</summary>
+      <description>At Fajr, Dhuhr, Asr, Maghrib and Isha; never at Imsak, Sunrise or Dhuha, nor with reminders.</description>
     </key>
     <key name="notify-sound-file" type="s">
       <default>''</default>
