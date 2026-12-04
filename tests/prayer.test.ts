@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+
+import {normalizeDays} from '../extension/src/shared/normalize.ts';
+import {addDays, minutesOf, nextPrayer} from '../extension/src/shared/prayer.ts';
+import {PRAYERS} from '../extension/src/shared/schema.ts';
+import type {PrayerDay, RawEsolatResponse} from '../extension/src/shared/schema.ts';
+import {readFixture} from './helpers.ts';
+
+const days2026 =
+    normalizeDays(readFixture<RawEsolatResponse>('esolat-duration-WLY01-2026.json')) ?? [];
+const firstDay2027: PrayerDay = {
+    date: '2027-01-01',
+    hijri: '1448-07-23',
+    imsak: '06:00',
+    fajr: '06:10',
+    syuruk: '07:20',
+    dhuha: '07:45',
+    dhuhr: '13:20',
+    asr: '16:44',
+    maghrib: '19:17',
+    isha: '20:32',
+};
+const withoutImsakDhuha = PRAYERS.filter(prayer => prayer !== 'imsak' && prayer !== 'dhuha');
+
+test('minutesOf and addDays', () => {
+    assert.equal(minutesOf('00:00'), 0);
+    assert.equal(minutesOf('20:17'), 20 * 60 + 17);
+    assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+    assert.equal(addDays('2028-02-28', 1), '2028-02-29');
+    assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+});
+
+test('before imsak the next prayer is imsak', () => {
+    const next = nextPrayer(days2026, {date: '2026-12-03', minutes: 5 * 60}, PRAYERS);
+    assert.deepEqual(next, {prayer: 'imsak', date: '2026-12-03', time: '05:43', minutesUntil: 43});
+});
+
+test('between dhuhr and asr the next prayer is asr', () => {
+    const next = nextPrayer(days2026, {date: '2026-12-03', minutes: 14 * 60}, PRAYERS);
+    assert.equal(next?.prayer, 'asr');
+    assert.equal(next?.minutesUntil, 16 * 60 + 28 - 14 * 60);
+});
+
+test('at the exact prayer minute the next prayer moves on', () => {
+    const next = nextPrayer(days2026, {date: '2026-12-03', minutes: minutesOf('16:28')}, PRAYERS);
+    assert.equal(next?.prayer, 'maghrib');
+});
+
+test("after isha the next prayer is tomorrow's first shown prayer", () => {
+    const now = {date: '2026-12-03', minutes: 22 * 60};
+    const next = nextPrayer(days2026, now, withoutImsakDhuha);
+    assert.deepEqual(next, {
+        prayer: 'fajr',
+        date: '2026-12-04',
+        time: '05:53',
+        minutesUntil: 2 * 60 + 5 * 60 + 53,
+    });
+});
+
+test('after isha on 31 December the next prayer comes from next year', () => {
+    const now = {date: '2026-12-31', minutes: 23 * 60};
+    const next = nextPrayer([...days2026, firstDay2027], now, withoutImsakDhuha);
+    assert.equal(next?.date, '2027-01-01');
+    assert.equal(next?.time, '06:10');
+    assert.equal(next?.minutesUntil, 60 + 6 * 60 + 10);
+});
+
+test('returns null when the next day is missing', () => {
+    assert.equal(nextPrayer(days2026, {date: '2026-12-31', minutes: 23 * 60}, PRAYERS), null);
+    assert.equal(nextPrayer([], {date: '2026-12-03', minutes: 0}, PRAYERS), null);
+});
