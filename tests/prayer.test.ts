@@ -7,6 +7,8 @@ import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
+    isFriday,
+    isRamadan,
     menuDay,
     minutesOf,
     nextPrayer,
@@ -98,6 +100,23 @@ test('where imsak equals fajr (Perlis), only fajr is shown', () => {
 
     const next = nextPrayer([perlisDay], {date: '2026-12-04', minutes: 5 * 60}, PRAYERS);
     assert.equal(next?.prayer, 'fajr');
+});
+
+test('imsak is shown during Ramadan, except where it equals fajr', () => {
+    const ramadanDay = days2026.find(day => day.hijri === '1447-09-01');
+    assert.ok(ramadanDay);
+    assert.deepEqual(prayersOfDay(ramadanDay, ['fajr', 'dhuhr']), ['imsak', 'fajr', 'dhuhr']);
+    const perlisRamadanDay = {...ramadanDay, imsak: ramadanDay.fajr};
+    assert.deepEqual(prayersOfDay(perlisRamadanDay, ['fajr', 'dhuhr']), ['fajr', 'dhuhr']);
+
+    assert.equal(isRamadan('1447-09-30'), true);
+    assert.equal(isRamadan('1447-10-01'), false);
+});
+
+test('isFriday', () => {
+    assert.equal(isFriday('2026-12-04'), true);
+    assert.equal(isFriday('2026-12-05'), false);
+    assert.equal(isFriday('2027-01-01'), true);
 });
 
 test('menuDay lists today, dims passed prayers and turns the Hijri date at Maghrib', () => {

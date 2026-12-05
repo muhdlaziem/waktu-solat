@@ -31,15 +31,17 @@ export interface IndicatorState {
 
 interface PrayerRow {
     item: PopupMenu.PopupBaseMenuItem;
+    name: St.Label;
     time: St.Label;
 }
 
 function panelText(next: UpcomingPrayer, format: PanelFormat): string {
     const countdown = formatCountdown(next.minutesUntil);
     if (format === 'countdown') return countdown;
-    if (format === 'name-time') return `${prayerName(next.prayer)} ${next.time}`;
+    const name = prayerName(next.prayer, next.date);
+    if (format === 'name-time') return `${name} ${next.time}`;
     /* Translators: prayer name and time left, e.g. "Asr in 1h 23m" */
-    return _('%s in %s').format(prayerName(next.prayer), countdown);
+    return _('%s in %s').format(name, countdown);
 }
 
 function formatDate(isoDate: string): string {
@@ -62,13 +64,14 @@ function setText(
     item.label.text = text ?? '';
 }
 
-function addPrayerRow(menu: PopupMenu.PopupMenu, prayer: Prayer): PrayerRow {
+function addPrayerRow(menu: PopupMenu.PopupMenu): PrayerRow {
     const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
-    item.add_child(new St.Label({text: prayerName(prayer), x_expand: true}));
+    const name = new St.Label({x_expand: true});
+    item.add_child(name);
     const time = new St.Label({style_class: 'waktu-solat-time'});
     item.add_child(time);
     menu.addMenuItem(item);
-    return {item, time};
+    return {item, name, time};
 }
 
 /** The top-bar button: the next prayer in the panel, today's times in the menu. */
@@ -105,7 +108,7 @@ export class Indicator extends PanelMenu.Button {
         menu.addMenuItem(this._zoneItem);
         this._statusItem = addTextItem(menu);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._rows = new Map(PRAYERS.map(prayer => [prayer, addPrayerRow(menu, prayer)]));
+        this._rows = new Map(PRAYERS.map(prayer => [prayer, addPrayerRow(menu)]));
         this._bearingItem = addTextItem(menu);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction(_('Settings'), openPreferences);
@@ -124,10 +127,12 @@ export class Indicator extends PanelMenu.Button {
 
         for (const [prayer, row] of this._rows) {
             row.item.visible = state.prayers.includes(prayer);
-            row.time.text = listed?.day[prayer] ?? '';
-            const isNext = next?.prayer === prayer && next.date === listed?.day.date;
+            if (!listed) continue;
+            row.name.text = prayerName(prayer, listed.day.date);
+            row.time.text = listed.day[prayer];
+            const isNext = next?.prayer === prayer && next.date === listed.day.date;
             row.item.setOrnament(isNext ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
-            if (listed?.passed.includes(prayer))
+            if (listed.passed.includes(prayer))
                 row.item.remove_style_class_name('waktu-solat-upcoming');
             else row.item.add_style_class_name('waktu-solat-upcoming');
         }

@@ -5,9 +5,12 @@
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {isFriday} from '../shared/prayer.ts';
 import type {Prayer, ZoneInfo} from '../shared/schema.ts';
 
-export function prayerName(prayer: Prayer): string {
+/** The prayer's name on `isoDate`: Dhuhr is the Friday prayer on Fridays. */
+export function prayerName(prayer: Prayer, isoDate: string): string {
+    if (prayer === 'dhuhr' && isFriday(isoDate)) return _('Jumuah');
     const names: Record<Prayer, string> = {
         imsak: _('Imsak'),
         fajr: _('Fajr'),
