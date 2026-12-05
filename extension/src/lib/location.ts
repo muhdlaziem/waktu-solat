@@ -328,13 +328,12 @@ export class ZoneDetector {
                 if (code) this._settings.set_string('zone', code);
                 this._settings.set_int64('last-detected', unixNow());
             }
-            this._endDetection();
         } catch (error) {
             if (isCancelled(error)) return;
             this._logger.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
-            this._endDetection();
         }
+        this._endDetection();
     }
 
     /** A one-shot client stops after its detection; a following one then reports only moves. */
@@ -345,12 +344,12 @@ export class ZoneDetector {
         else this._disconnect();
     }
 
-    /** The year's zones, kept while following so that each move does not load them again. */
+    /** The year's zones, kept while the client runs so that each fix does not load them again. */
     async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
         const url = this._settings.get_string('data-base-url');
         if (this._zones?.year === year && this._zones.url === url) return this._zones.zones;
         const zones = await this._zoneData.getZones(year, cancellable);
-        if (this.isFollowing()) this._zones = {year, url, zones};
+        this._zones = {year, url, zones};
         return zones;
     }
 
