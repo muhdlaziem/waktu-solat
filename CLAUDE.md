@@ -241,6 +241,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
   - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = never; negative = minus the time of a failed detection, so that prefs can say so), `detect-requested` (x: Unix time of the last "Detect now"; always a change, unlike writing a key its current value, for which GSettings emits nothing)
+  - `detected-unpublished` (b: the last detection found a place whose zone code is not published yet, e.g. Selangor 2027; prefs says so instead of the time)
   - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
   - `notified-minute` (s: `"<date> <minute of day>"` of the last prayer notifications, so that unlocking within that minute does not show them again)
   - `notify` (b, true), `notify-before-minutes` (i, 0: minutes before each prayer to remind, on top of the notification at the time; 0 = no reminder)

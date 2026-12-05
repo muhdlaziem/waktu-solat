@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-05 06:32+0800\n"
+"POT-Creation-Date: 2026-12-06 04:28+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -149,22 +149,22 @@ msgstr "Zulkaedah"
 msgid "Dhu al-Hijjah"
 msgstr "Zulhijah"
 
-#: extension/src/lib/notifier.ts:48 extension/src/lib/notifier.ts:54
-#: extension/src/lib/notifier.ts:171
+#: extension/src/lib/notifier.ts:62 extension/src/lib/notifier.ts:69
+#: extension/src/lib/notifier.ts:190
 msgid "Waktu Solat"
 msgstr "Waktu Solat"
 
-#: extension/src/lib/notifier.ts:129
+#: extension/src/lib/notifier.ts:145
 #, javascript-format
 msgid "In %d minute"
 msgid_plural "In %d minutes"
 msgstr[0] "%d minit lagi"
 
-#: extension/src/lib/notifier.ts:148
+#: extension/src/lib/notifier.ts:164
 msgid "Choose your zone in the Waktu Solat settings."
 msgstr "Pilih zon anda dalam tetapan Waktu Solat."
 
-#: extension/src/lib/scheduler.ts:196
+#: extension/src/lib/scheduler.ts:197
 msgid "Could not load prayer times; retrying"
 msgstr "Tidak dapat memuatkan waktu solat; mencuba semula"
 
@@ -323,11 +323,15 @@ msgstr "Belum dikesan"
 msgid "Could not detect: location unavailable or too imprecise"
 msgstr "Tidak dapat mengesan: lokasi tiada atau kurang tepat"
 
-#: extension/src/prefs/zonePage.ts:144
+#: extension/src/prefs/zonePage.ts:115
+msgid "Detected, but this area's zone is not published yet"
+msgstr "Dikesan, tetapi zon kawasan ini belum diterbitkan"
+
+#: extension/src/prefs/zonePage.ts:146
 #, javascript-format
 msgid "%s has no prayer times this year; choose another zone."
 msgstr "%s tiada waktu solat tahun ini; pilih zon lain."
 
-#: extension/src/prefs/zonePage.ts:147
+#: extension/src/prefs/zonePage.ts:149
 msgid "Set from your location."
 msgstr "Ditetapkan daripada lokasi anda."

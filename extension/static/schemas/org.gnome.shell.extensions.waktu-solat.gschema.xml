@@ -15,6 +15,11 @@
       <summary>Unix time of the last location detection</summary>
       <description>0 if never detected. A negative value is minus the time of a detection that failed.</description>
     </key>
+    <key name="detected-unpublished" type="b">
+      <default>false</default>
+      <summary>Whether the last detection found a place whose zone is not published yet</summary>
+      <description>For example a Selangor district in 2027 before JAKIM publishes its code.</description>
+    </key>
     <key name="detect-requested" type="x">
       <default>0</default>
       <summary>Unix time of the last request to detect the zone now</summary>

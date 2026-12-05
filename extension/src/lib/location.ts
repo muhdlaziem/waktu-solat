@@ -326,6 +326,8 @@ export class ZoneDetector {
             } else {
                 const [code] = codes;
                 if (code) this._settings.set_string('zone', code);
+                // Before last-detected, which prefs watches.
+                this._settings.set_boolean('detected-unpublished', code === null);
                 this._settings.set_int64('last-detected', unixNow());
             }
         } catch (error) {
