@@ -111,6 +111,8 @@ export class ZonePage extends Adw.PreferencesPage {
         if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
             this._detectRow.subtitle = _('Could not detect: location unavailable or too imprecise');
+        else if (this._settings.get_boolean('detected-unpublished'))
+            this._detectRow.subtitle = _("Detected, but this area's zone is not published yet");
         else this._detectRow.subtitle = formatTime(time);
     }
 

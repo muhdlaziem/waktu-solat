@@ -24,7 +24,8 @@ const DESKTOP_ID = 'org.gnome.Shell';
 const ACCURACY = Geoclue.AccuracyLevel.STREET;
 /**
  * GeoClue reports a new location only this far from the last one, so standing still costs
- * nothing. It ignores accuracy: a precise fix this close to a rough one is dropped too.
+ * nothing. It ignores accuracy: a precise fix this close to a rough one is dropped too, so it is
+ * set only after a detection.
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
@@ -103,6 +104,13 @@ class LocationClient {
         if (this._path) this._manager!.call_delete_client(this._path, null, null);
     }
 
+    /** From now on, reports only moves of at least the distance threshold. */
+    reportMovesOnly(): void {
+        // The proxy caches the value GeoClue reports back, so later fixes send nothing.
+        if (this._client!.distance_threshold !== DISTANCE_THRESHOLD_METRES)
+            this._client!.distance_threshold = DISTANCE_THRESHOLD_METRES;
+    }
+
     async _start(): Promise<void> {
         try {
             const manager = await geoclueProxy(
@@ -128,7 +136,6 @@ class LocationClient {
             this._client = client;
             client.desktop_id = DESKTOP_ID;
             client.requested_accuracy_level = ACCURACY;
-            client.distance_threshold = DISTANCE_THRESHOLD_METRES;
             client.connectObject(
                 'location-updated',
                 (_client: Geoclue.ClientProxy, _old: string, newPath: string) =>
@@ -163,9 +170,9 @@ class LocationClient {
 /**
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
- * polygons. "Detect now" (`detect-requested` set to the time) connects a new client, which
- * GeoClue gives its best location whatever the old client's threshold held back; when not
- * following, it stops after that fix.
+ * polygons. "Detect now" (`detect-requested` set to the time) connects a new client. Each new
+ * client waits for a fix precise enough to name one zone (GeoClue sends GeoIP first, then Wi-Fi);
+ * when not following, it stops after that detection.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -239,12 +246,21 @@ export class ZoneDetector {
         return requested > Math.abs(this._settings.get_int64('last-detected'));
     }
 
-    /** Waits for the first fix, however long it takes; after 15 s that counts as a failure. */
+    /**
+     * Gives a rough fix 15 s for a precise one to follow, then checks the latest fix. With no fix
+     * by then, records the failure and checks the first one that arrives, however late.
+     */
     _connect(): void {
+        if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
             this._timeoutId = 0;
-            this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
-            this._recordFailure();
+            const fix = this._client!.fix;
+            if (fix) {
+                this._check(fix);
+            } else {
+                this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
+                this._recordFailure();
+            }
             return GLib.SOURCE_REMOVE;
         });
         this._client = new LocationClient(
@@ -254,10 +270,7 @@ export class ZoneDetector {
     }
 
     _onFix(fix: Fix): void {
-        if (this._timeoutId) GLib.Source.remove(this._timeoutId);
-        this._timeoutId = 0;
         this._reconnectCount = 0;
-        if (!this.isFollowing()) this._disconnect();
         this._check(fix);
     }
 
@@ -304,29 +317,45 @@ export class ZoneDetector {
             const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
             const codes = zonesWithin(zones, point, accuracyKm);
             if (codes.length > 1) {
+                // Most likely GeoIP; the Wi-Fi fix comes a few seconds later.
+                if (this._timeoutId) return;
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
                 this._logger.warn(
                     `Location accurate only to ${Math.round(accuracyKm)} km (${candidates})`
                 );
                 this._recordFailure();
-                return;
+            } else {
+                const [code] = codes;
+                if (code) this._settings.set_string('zone', code);
+                // Before last-detected, which prefs watches.
+                this._settings.set_boolean('detected-unpublished', code === null);
+                this._settings.set_int64('last-detected', unixNow());
             }
-            const [code] = codes;
-            if (code) this._settings.set_string('zone', code);
-            this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
             if (isCancelled(error)) return;
             this._logger.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
         }
+        this._endDetection();
     }
 
-    /** The year's zones, kept while following so that each move does not load them again. */
+    /** A one-shot client stops after its detection; a following one then reports only moves. */
+    _endDetection(): void {
+        if (!this.isFollowing()) {
+            this._disconnect();
+            return;
+        }
+        if (this._timeoutId) GLib.Source.remove(this._timeoutId);
+        this._timeoutId = 0;
+        this._client!.reportMovesOnly();
+    }
+
+    /** The year's zones, kept while the client runs so that each fix does not load them again. */
     async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
         const url = this._settings.get_string('data-base-url');
         if (this._zones?.year === year && this._zones.url === url) return this._zones.zones;
         const zones = await this._zoneData.getZones(year, cancellable);
-        if (this.isFollowing()) this._zones = {year, url, zones};
+        this._zones = {year, url, zones};
         return zones;
     }
 
