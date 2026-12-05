@@ -113,9 +113,6 @@ export class Notifier {
     _logger: Logger;
     _source: MessageTray.Source | null = null;
     _sound: PrayerSound | null = null;
-    _notifiedDate = '';
-    /** `<prayer>:<minutes before>` of today's notifications already shown. */
-    _notified = new Set<string>();
 
     constructor(settings: Gio.Settings, openPreferences: () => void, logger: Logger) {
         this._settings = settings;
@@ -135,18 +132,14 @@ export class Notifier {
     /** Notifies each of `prayers` whose time is `now`, and reminds of those due in the set minutes. */
     notifyDue(zoneLabel: string, day: PrayerDay, now: MytNow, prayers: readonly Prayer[]): void {
         if (!this._settings.get_boolean('notify')) return;
-        if (this._notifiedDate !== day.date) {
-            this._notifiedDate = day.date;
-            this._notified.clear();
-        }
-
         const reminderMinutes = this._settings.get_int('notify-before-minutes');
         const due = dueNotifications(day, now.minutes, prayers, reminderMinutes);
-        for (const {prayer, minutesBefore} of due) {
-            const key = `${prayer}:${minutesBefore}`;
-            if (this._notified.has(key)) continue;
-            this._notified.add(key);
+        // In a setting: unlocking the screen within the minute enables the extension again.
+        const minute = `${day.date} ${now.minutes}`;
+        if (due.length === 0 || this._settings.get_string('notified-minute') === minute) return;
+        this._settings.set_string('notified-minute', minute);
 
+        for (const {prayer, minutesBefore} of due) {
             let body = zoneLabel;
             if (minutesBefore > 0) {
                 const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);

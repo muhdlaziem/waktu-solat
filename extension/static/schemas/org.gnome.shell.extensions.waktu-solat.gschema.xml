@@ -25,6 +25,11 @@
       <summary>Zone and year last notified as having no prayer times</summary>
       <description>For example 'SGR01 2027', so that the notification is shown once.</description>
     </key>
+    <key name="notified-minute" type="s">
+      <default>''</default>
+      <summary>Date and minute of the day of the last prayer notifications</summary>
+      <description>For example '2026-12-05 1143', so that they are shown once.</description>
+    </key>
     <key name="notify" type="b">
       <default>true</default>
       <summary>Show a notification at each prayer time</summary>
