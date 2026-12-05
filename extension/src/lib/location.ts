@@ -23,10 +23,9 @@ const DESKTOP_ID = 'org.gnome.Shell';
 /** Wi-Fi positioning; CITY is GeoIP only, about 25 km, which spans several Klang Valley zones. */
 const ACCURACY = Geoclue.AccuracyLevel.STREET;
 /**
- * While following, GeoClue reports a new location only this far from the last one, so standing
- * still costs nothing. It ignores accuracy, and GeoClue sends its GeoIP fix before the Wi-Fi one,
- * so it is set only after a detection: from the start it would drop a Wi-Fi fix this close to
- * the GeoIP one.
+ * GeoClue reports a new location only this far from the last one, so standing still costs
+ * nothing. It ignores accuracy: a precise fix this close to a rough one is dropped too, so it is
+ * set only after a detection.
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
@@ -105,9 +104,11 @@ class LocationClient {
         if (this._path) this._manager!.call_delete_client(this._path, null, null);
     }
 
-    /** From now on, reports only moves of at least `metres`. */
-    setDistanceThreshold(metres: number): void {
-        this._client!.distance_threshold = metres;
+    /** From now on, reports only moves of at least the distance threshold. */
+    reportMovesOnly(): void {
+        // The proxy caches the value GeoClue reports back, so later fixes send nothing.
+        if (this._client!.distance_threshold !== DISTANCE_THRESHOLD_METRES)
+            this._client!.distance_threshold = DISTANCE_THRESHOLD_METRES;
     }
 
     async _start(): Promise<void> {
@@ -340,10 +341,13 @@ export class ZoneDetector {
 
     /** A one-shot client stops after its detection; a following one then reports only moves. */
     _endDetection(): void {
+        if (!this.isFollowing()) {
+            this._disconnect();
+            return;
+        }
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
         this._timeoutId = 0;
-        if (this.isFollowing()) this._client!.setDistanceThreshold(DISTANCE_THRESHOLD_METRES);
-        else this._disconnect();
+        this._client!.reportMovesOnly();
     }
 
     /** The year's zones, kept while the client runs so that each fix does not load them again. */
