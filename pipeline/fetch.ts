@@ -80,6 +80,11 @@ async function main(): Promise<void> {
     const thisYear = currentMytYear();
     const years = values.year ? [Number(values.year)] : [thisYear, thisYear + 1];
     const corrections = await readJson<Correction[]>(CORRECTIONS_FILE);
+    const past = corrections.filter(fix => Number(fix.date.slice(0, 4)) < thisYear);
+    if (past.length > 0) {
+        const entries = past.map(fix => `${fix.zone} ${fix.date}`).join(', ');
+        throw new Error(`corrections.json: ${entries} no longer fetched; remove`);
+    }
 
     const esolatZones = await fetchZoneList();
     await writeJson(LIVE_ZONE_LIST_FILE, esolatZones, true);
