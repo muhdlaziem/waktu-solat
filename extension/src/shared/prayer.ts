@@ -13,6 +13,11 @@ export const PANEL_FORMATS = ['name-countdown', 'name-time', 'countdown'] as con
 
 export type PanelFormat = (typeof PANEL_FORMATS)[number];
 
+/** Where in the top bar the indicator sits; the values of the `panel-position` setting. */
+export const PANEL_POSITIONS = ['left', 'center', 'right'] as const;
+
+export type PanelPosition = (typeof PANEL_POSITIONS)[number];
+
 /** The current moment in Malaysia time: ISO calendar date and minutes since midnight. */
 export interface MytNow {
     date: string;

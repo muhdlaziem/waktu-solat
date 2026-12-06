@@ -10,8 +10,8 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {PANEL_FORMATS} from '../shared/prayer.ts';
-import type {PanelFormat} from '../shared/prayer.ts';
+import {PANEL_FORMATS, PANEL_POSITIONS} from '../shared/prayer.ts';
+import type {PanelFormat, PanelPosition} from '../shared/prayer.ts';
 
 export class GeneralPage extends Adw.PreferencesPage {
     static {
@@ -60,6 +60,18 @@ export class GeneralPage extends Adw.PreferencesPage {
             settings.set_string('panel-format', PANEL_FORMATS[formatRow.selected])
         );
         panelGroup.add(formatRow);
+
+        const positionRow = new Adw.ComboRow({
+            title: _('Position'),
+            model: Gtk.StringList.new([_('Left'), _('Center'), _('Right')]),
+            selected: PANEL_POSITIONS.indexOf(
+                settings.get_string('panel-position') as PanelPosition
+            ),
+        });
+        positionRow.connect('notify::selected', () =>
+            settings.set_string('panel-position', PANEL_POSITIONS[positionRow.selected])
+        );
+        panelGroup.add(positionRow);
 
         const notifyGroup = new Adw.PreferencesGroup({title: _('Notifications')});
         this.add(notifyGroup);

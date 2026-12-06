@@ -64,7 +64,7 @@ export class Scheduler {
         this._notifier = notifier;
         this._detector = detector;
 
-        const render = () => this._render(toMytNow(malaysiaNow()));
+        const render = () => this._renderNow();
         this._settings.connectObject(
             'changed::zone',
             () => this._refresh(),
@@ -98,6 +98,12 @@ export class Scheduler {
         this._desktopSettings.disconnectObject(this);
         LoginManager.getLoginManager().disconnectObject(this);
         this._cancellable?.cancel();
+    }
+
+    /** Shows everything on `indicator`, which replaces the previous one (moved in the top bar). */
+    setIndicator(indicator: Indicator): void {
+        this._indicator = indicator;
+        this._renderNow();
     }
 
     _tick(): void {
@@ -167,13 +173,13 @@ export class Scheduler {
         } else {
             this._explainMissing(zone, year, retired);
         }
-        this._render(toMytNow(malaysiaNow()));
+        this._renderNow();
 
         // After the times: fetching the zone list must not hold them back.
         const zoneInfo = await this._findZone(zone, year, cancellable);
         if (cancellable.is_cancelled()) return;
         this._zoneInfo = zoneInfo;
-        this._render(toMytNow(malaysiaNow()));
+        this._renderNow();
     }
 
     /** The zone's entry in the year's zone list; null when the list cannot be loaded. */
@@ -208,6 +214,10 @@ export class Scheduler {
             this._refresh();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _renderNow(): void {
+        this._render(toMytNow(malaysiaNow()));
     }
 
     _render(myt: MytNow): void {
