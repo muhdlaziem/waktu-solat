@@ -14,7 +14,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import type {MenuDay, PanelFormat, UpcomingPrayer} from '../shared/prayer.ts';
 import {PRAYERS} from '../shared/schema.ts';
 import type {Prayer} from '../shared/schema.ts';
-import {formatCountdown, formatHijri, formatQibla, prayerName} from './labels.ts';
+import {formatClock, formatCountdown, formatHijri, formatQibla, prayerName} from './labels.ts';
 
 export interface IndicatorState {
     /** The zone code and its districts. */
@@ -39,7 +39,7 @@ function panelText(next: UpcomingPrayer, format: PanelFormat): string {
     const countdown = formatCountdown(next.minutesUntil);
     if (format === 'countdown') return countdown;
     const name = prayerName(next.prayer, next.date);
-    if (format === 'name-time') return `${name} ${next.time}`;
+    if (format === 'name-time') return `${name} ${formatClock(next.time)}`;
     /* Translators: prayer name and time left, e.g. "Asr in 1h 23m" */
     return _('%s in %s').format(name, countdown);
 }
@@ -129,7 +129,7 @@ export class Indicator extends PanelMenu.Button {
             row.item.visible = state.prayers.includes(prayer);
             if (!listed) continue;
             row.name.text = prayerName(prayer, listed.day.date);
-            row.time.text = listed.day[prayer];
+            row.time.text = formatClock(listed.day[prayer]);
             const isNext = next?.prayer === prayer && next.date === listed.day.date;
             row.item.setOrnament(isNext ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
             if (listed.passed.includes(prayer))

@@ -16,9 +16,15 @@ import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
+/** In the desktop's clock format (Settings → Date & Time), like the top-bar clock. */
 function formatTime(unixTime: number): string {
-    /* Translators: time of the last detection, see https://docs.gtk.org/glib/method.DateTime.format.html */
-    const format = _('%-d %B, %H:%M');
+    const desktopSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    const format =
+        desktopSettings.get_string('clock-format') === '24h'
+            ? /* Translators: time of the last detection, see https://docs.gtk.org/glib/method.DateTime.format.html */
+              _('%-d %B, %H:%M')
+            : /* Translators: time of the last detection in 12-hour format, e.g. "6 December, 4:28 PM" */
+              _('%-d %B, %-l:%M %p');
     return GLib.DateTime.new_from_unix_local(unixTime).format(format) ?? '';
 }
 

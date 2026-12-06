@@ -3,7 +3,9 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 
+import GLib from 'gi://GLib';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {isFriday} from '../shared/prayer.ts';
 import type {Prayer, ZoneInfo} from '../shared/schema.ts';
@@ -22,6 +24,13 @@ export function prayerName(prayer: Prayer, isoDate: string): string {
         isha: _('Isha'),
     };
     return names[prayer];
+}
+
+/** A `HH:MM` prayer time as the top-bar clock would show it: `4:28 PM` or `16:28`. */
+export function formatClock(time: string): string {
+    const [hour, minute] = time.split(':').map(Number);
+    // Any date will do; trim() drops the space that pads 1–9 o'clock in 12-hour format.
+    return formatTime(GLib.DateTime.new_utc(2000, 1, 1, hour, minute, 0), {timeOnly: true}).trim();
 }
 
 /** Time left as `1h 23m`, or `23m` under an hour; `1:23` would read as a clock time. */
