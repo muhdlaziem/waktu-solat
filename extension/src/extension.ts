@@ -30,7 +30,7 @@ export default class WaktuSolatExtension extends Extension {
 
         this._settings = settings;
         this._source = new DataSource(settings, logger);
-        this._indicator = this._addIndicator(openPreferences);
+        this._indicator = this._addIndicator();
         this._notifier = new Notifier(settings, openPreferences, logger);
         const zoneData = new ZoneData(this._source, this.dir);
         this._detector = new ZoneDetector(settings, zoneData, logger);
@@ -47,7 +47,7 @@ export default class WaktuSolatExtension extends Extension {
             'changed::panel-position',
             () => {
                 this._indicator!.destroy();
-                this._indicator = this._addIndicator(openPreferences);
+                this._indicator = this._addIndicator();
                 this._scheduler!.setIndicator(this._indicator);
             },
             this
@@ -70,8 +70,8 @@ export default class WaktuSolatExtension extends Extension {
     }
 
     /** A new indicator in the top bar, where the `panel-position` setting says. */
-    _addIndicator(openPreferences: () => void): Indicator {
-        const indicator = new Indicator(openPreferences);
+    _addIndicator(): Indicator {
+        const indicator = new Indicator(() => this.openPreferences());
         const box = this._settings!.get_string('panel-position') as PanelPosition;
         // On the left, after Activities (a negative index appends); elsewhere, first in the box.
         Main.panel.addToStatusArea(this.uuid, indicator, box === 'left' ? -1 : 0, box);
