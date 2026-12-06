@@ -72,6 +72,15 @@
       <default>'name-countdown'</default>
       <summary>What the top bar shows</summary>
     </key>
+    <key name="panel-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Where in the top bar the indicator sits</summary>
+    </key>
     <key name="data-base-url" type="s">
       <default>'https://muhdlaziem.github.io/waktu-solat/v1/'</default>
       <summary>Base URL of the published prayer time data</summary>

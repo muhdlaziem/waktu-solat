@@ -100,6 +100,12 @@ export class Scheduler {
         this._cancellable?.cancel();
     }
 
+    /** Shows everything on `indicator`, which replaces the previous one (moved in the top bar). */
+    setIndicator(indicator: Indicator): void {
+        this._indicator = indicator;
+        this._render(toMytNow(malaysiaNow()));
+    }
+
     _tick(): void {
         const now = malaysiaNow();
         const myt = toMytNow(now);

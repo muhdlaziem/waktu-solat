@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-06 11:33+0800\n"
+"POT-Creation-Date: 2026-12-06 11:35+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -164,7 +164,7 @@ msgstr[0] "%d minit lagi"
 msgid "Choose your zone in the Waktu Solat settings."
 msgstr "Pilih zon anda dalam tetapan Waktu Solat."
 
-#: extension/src/lib/scheduler.ts:202
+#: extension/src/lib/scheduler.ts:208
 msgid "Could not load prayer times; retrying"
 msgstr "Tidak dapat memuatkan waktu solat; mencuba semula"
 
@@ -208,75 +208,91 @@ msgstr "Solat dan waktunya"
 msgid "Time left only"
 msgstr "Baki masa sahaja"
 
-#: extension/src/prefs/generalPage.ts:64
+#: extension/src/prefs/generalPage.ts:65
+msgid "Position"
+msgstr "Kedudukan"
+
+#: extension/src/prefs/generalPage.ts:66
+msgid "Left"
+msgstr "Kiri"
+
+#: extension/src/prefs/generalPage.ts:66
+msgid "Center"
+msgstr "Tengah"
+
+#: extension/src/prefs/generalPage.ts:66
+msgid "Right"
+msgstr "Kanan"
+
+#: extension/src/prefs/generalPage.ts:76
 msgid "Notifications"
 msgstr "Pemberitahuan"
 
-#: extension/src/prefs/generalPage.ts:67
+#: extension/src/prefs/generalPage.ts:79
 msgid "Notify at Prayer Times"
 msgstr "Beritahu pada Waktu Solat"
 
-#: extension/src/prefs/generalPage.ts:72
+#: extension/src/prefs/generalPage.ts:84
 msgid "Reminder"
 msgstr "Peringatan"
 
-#: extension/src/prefs/generalPage.ts:73
+#: extension/src/prefs/generalPage.ts:85
 msgid "Minutes before each prayer, as well as at the time; 0 for none"
 msgstr "Minit sebelum setiap waktu solat, selain pada waktunya; 0 untuk tiada"
 
-#: extension/src/prefs/generalPage.ts:81
+#: extension/src/prefs/generalPage.ts:93
 msgid "Play a Sound"
 msgstr "Mainkan Bunyi"
 
-#: extension/src/prefs/generalPage.ts:82
+#: extension/src/prefs/generalPage.ts:94
 msgid "At the five daily prayers, not with reminders"
 msgstr "Pada lima waktu solat fardu, bukan bersama peringatan"
 
-#: extension/src/prefs/generalPage.ts:90
+#: extension/src/prefs/generalPage.ts:102
 msgid "Sound"
 msgstr "Bunyi"
 
-#: extension/src/prefs/generalPage.ts:91
+#: extension/src/prefs/generalPage.ts:103
 msgid "Choose…"
 msgstr "Pilih…"
 
-#: extension/src/prefs/generalPage.ts:96
+#: extension/src/prefs/generalPage.ts:108
 msgid "Use the System Alarm Sound"
 msgstr "Guna Bunyi Penggera Sistem"
 
-#: extension/src/prefs/generalPage.ts:105
+#: extension/src/prefs/generalPage.ts:117
 msgid "Data"
 msgstr "Data"
 
-#: extension/src/prefs/generalPage.ts:106
+#: extension/src/prefs/generalPage.ts:118
 msgid "Not affiliated with or endorsed by JAKIM or DOSM."
 msgstr "Tidak bergabung dengan atau disokong oleh JAKIM atau DOSM."
 
-#: extension/src/prefs/generalPage.ts:112
+#: extension/src/prefs/generalPage.ts:124
 msgid "Prayer times"
 msgstr "Waktu solat"
 
-#: extension/src/prefs/generalPage.ts:119
+#: extension/src/prefs/generalPage.ts:131
 msgid "Zone boundaries"
 msgstr "Sempadan zon"
 
-#: extension/src/prefs/generalPage.ts:125
+#: extension/src/prefs/generalPage.ts:137
 msgid "Data Source"
 msgstr "Sumber Data"
 
-#: extension/src/prefs/generalPage.ts:128
+#: extension/src/prefs/generalPage.ts:140
 msgid "Data URL"
 msgstr "URL Data"
 
-#: extension/src/prefs/generalPage.ts:148
+#: extension/src/prefs/generalPage.ts:160
 msgid "System alarm sound"
 msgstr "Bunyi penggera sistem"
 
-#: extension/src/prefs/generalPage.ts:154
+#: extension/src/prefs/generalPage.ts:166
 msgid "Choose a Sound"
 msgstr "Pilih Bunyi"
 
-#: extension/src/prefs/generalPage.ts:155
+#: extension/src/prefs/generalPage.ts:167
 msgid "Audio"
 msgstr "Audio"
 
