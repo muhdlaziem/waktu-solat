@@ -14,7 +14,7 @@ import type {Logger} from '../common/cache.ts';
 import {dueNotifications} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
-import {noTimesThisYear, prayerName} from './labels.ts';
+import {formatClock, noTimesThisYear, prayerName} from './labels.ts';
 
 /** The five daily prayers, the only ones called with the azan. */
 const AZAN_PRAYERS: readonly Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -146,7 +146,7 @@ export class Notifier {
                 body = `${inMinutes.format(minutesBefore)} · ${body}`;
             }
             const sound = minutesBefore === 0 ? this._prayerSound(prayer) : null;
-            this._show(`${prayerName(prayer, day.date)} ${day[prayer]}`, body, sound);
+            this._show(`${prayerName(prayer, day.date)} ${formatClock(day[prayer])}`, body, sound);
         }
     }
 

@@ -30,6 +30,8 @@ const PREFETCH_NEXT_YEAR_FROM_DAY = 15;
  */
 export class Scheduler {
     _settings: Gio.Settings;
+    /** GNOME's interface settings, for `clock-format` (Settings → Date & Time). */
+    _desktopSettings: Gio.Settings;
     _source: DataSource;
     _zoneData: ZoneData;
     _indicator: Indicator;
@@ -76,6 +78,8 @@ export class Scheduler {
             render,
             this
         );
+        this._desktopSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._desktopSettings.connectObject('changed::clock-format', render, this);
         LoginManager.getLoginManager().connectObject(
             'prepare-for-sleep',
             (_manager: unknown, aboutToSuspend: boolean) => {
@@ -91,6 +95,7 @@ export class Scheduler {
         if (this._timerId) GLib.Source.remove(this._timerId);
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._settings.disconnectObject(this);
+        this._desktopSettings.disconnectObject(this);
         LoginManager.getLoginManager().disconnectObject(this);
         this._cancellable?.cancel();
     }
