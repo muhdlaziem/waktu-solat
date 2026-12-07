@@ -28,6 +28,18 @@ function formatTime(unixTime: number): string {
     return GLib.DateTime.new_from_unix_local(unixTime).format(format) ?? '';
 }
 
+/** The `detect-failure` setting as the user reads it. */
+function failureText(reason: string): string {
+    if (reason === 'approximate')
+        return _(
+            'Could not detect: location only approximate (as from an IP address); choose the zone manually'
+        );
+    if (reason === 'unavailable') return _('Could not detect: location service unavailable');
+    if (reason === 'no-zone-data')
+        return _('Could not detect: zone boundaries could not be loaded');
+    return _('Could not detect: no location received');
+}
+
 export class ZonePage extends Adw.PreferencesPage {
     static {
         GObject.registerClass({GTypeName: 'WaktuSolatZonePage'}, this);
@@ -88,6 +100,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         this._settingsHandlerIds = [
             settings.connect('changed::last-detected', () => this._showLastDetected()),
+            settings.connect('changed::detect-failure', () => this._showLastDetected()),
             settings.connect('changed::zone', () => this._selectZone()),
             settings.connect('changed::auto-detect', () => this._selectZone()),
         ];
@@ -116,7 +129,7 @@ export class ZonePage extends Adw.PreferencesPage {
         const time = this._settings.get_int64('last-detected');
         if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
-            this._detectRow.subtitle = _('Could not detect: location unavailable or too imprecise');
+            this._detectRow.subtitle = failureText(this._settings.get_string('detect-failure'));
         else if (this._settings.get_boolean('detected-unpublished'))
             this._detectRow.subtitle = _("Detected, but this area's zone is not published yet");
         else this._detectRow.subtitle = formatTime(time);

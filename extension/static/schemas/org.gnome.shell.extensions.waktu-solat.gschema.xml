@@ -15,6 +15,17 @@
       <summary>Unix time of the last location detection</summary>
       <description>0 if never detected. A negative value is minus the time of a detection that failed.</description>
     </key>
+    <key name="detect-failure" type="s">
+      <choices>
+        <choice value="no-location"/>
+        <choice value="approximate"/>
+        <choice value="unavailable"/>
+        <choice value="no-zone-data"/>
+      </choices>
+      <default>'no-location'</default>
+      <summary>Why the last location detection failed</summary>
+      <description>Read only while last-detected is negative. "approximate" means only GeoIP, which never sets the zone.</description>
+    </key>
     <key name="detected-unpublished" type="b">
       <default>false</default>
       <summary>Whether the last detection found a place whose zone is not published yet</summary>

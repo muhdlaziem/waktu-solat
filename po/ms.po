@@ -340,9 +340,25 @@ msgstr ""
 msgid "Not detected yet"
 msgstr "Belum dikesan"
 
-#: extension/src/prefs/zonePage.ts:119
-msgid "Could not detect: location unavailable or too imprecise"
-msgstr "Tidak dapat mengesan: lokasi tiada atau kurang tepat"
+#: extension/src/prefs/zonePage.ts:35
+msgid ""
+"Could not detect: location only approximate (as from an IP address); choose "
+"the zone manually"
+msgstr ""
+"Tidak dapat mengesan: lokasi hanya anggaran (seperti daripada alamat IP); "
+"pilih zon secara manual"
+
+#: extension/src/prefs/zonePage.ts:37
+msgid "Could not detect: location service unavailable"
+msgstr "Tidak dapat mengesan: perkhidmatan lokasi tidak tersedia"
+
+#: extension/src/prefs/zonePage.ts:39
+msgid "Could not detect: zone boundaries could not be loaded"
+msgstr "Tidak dapat mengesan: sempadan zon tidak dapat dimuatkan"
+
+#: extension/src/prefs/zonePage.ts:40
+msgid "Could not detect: no location received"
+msgstr "Tidak dapat mengesan: tiada lokasi diterima"
 
 #: extension/src/prefs/zonePage.ts:121
 msgid "Detected, but this area's zone is not published yet"

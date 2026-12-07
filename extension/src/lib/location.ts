@@ -38,6 +38,9 @@ const TIMEOUT_SECONDS = 15;
  */
 const MAX_ACCURACY_KM = 10;
 
+/** Values of the `detect-failure` setting, which prefs shows. */
+type DetectFailure = 'no-location' | 'approximate' | 'unavailable' | 'no-zone-data';
+
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 
 /** Builds a GeoClue D-Bus proxy, as the generated `*_proxy_new_for_bus()` functions do. */
@@ -283,7 +286,7 @@ export class ZoneDetector {
                 this._check(fix);
             } else {
                 this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
-                this._recordFailure();
+                this._recordFailure('no-location');
             }
             return GLib.SOURCE_REMOVE;
         });
@@ -300,7 +303,7 @@ export class ZoneDetector {
 
     _onError(error: unknown): void {
         this._logger.warn(`Could not get the location: ${error}`);
-        this._recordFailure();
+        this._recordFailure('unavailable');
         this._disconnect();
         if (this.isFollowing()) this._reconnectLater();
     }
@@ -340,7 +343,7 @@ export class ZoneDetector {
             this._logger.warn(
                 `Location only approximate: ${fix.description}, ${Math.round(fix.accuracyKm)} km`
             );
-            this._recordFailure();
+            this._recordFailure('approximate');
             this._endDetection();
             return;
         }
@@ -358,7 +361,7 @@ export class ZoneDetector {
         } catch (error) {
             if (isCancelled(error)) return;
             this._logger.warn(`Could not detect the zone: ${error}`);
-            this._recordFailure();
+            this._recordFailure('no-zone-data');
         }
         this._endDetection();
     }
@@ -384,7 +387,9 @@ export class ZoneDetector {
     }
 
     /** Stores minus the time of the attempt, so that prefs can tell a failure from a success. */
-    _recordFailure(): void {
+    _recordFailure(reason: DetectFailure): void {
+        // Before last-detected, which prefs watches.
+        this._settings.set_string('detect-failure', reason);
         this._settings.set_int64('last-detected', -unixNow());
     }
 }
