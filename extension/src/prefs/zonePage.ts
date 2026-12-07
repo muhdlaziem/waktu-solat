@@ -148,7 +148,7 @@ export class ZonePage extends Adw.PreferencesPage {
         this._detectButton.sensitive = !detecting;
         if (this._answerTimeoutId) GLib.Source.remove(this._answerTimeoutId);
         this._answerTimeoutId = 0;
-        if (detecting)
+        if (detecting) {
             this._answerTimeoutId = GLib.timeout_add_seconds(
                 GLib.PRIORITY_DEFAULT,
                 DETECT_ANSWER_SECONDS - waited,
@@ -158,9 +158,8 @@ export class ZonePage extends Adw.PreferencesPage {
                     return GLib.SOURCE_REMOVE;
                 }
             );
-
-        if (detecting) this._detectRow.subtitle = _('Detecting your location…');
-        else if (unanswered)
+            this._detectRow.subtitle = _('Detecting your location…');
+        } else if (unanswered)
             this._detectRow.subtitle = _('No answer from the extension yet; is it turned on?');
         else if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
