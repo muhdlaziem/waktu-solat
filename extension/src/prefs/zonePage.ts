@@ -17,6 +17,9 @@ import type {ZoneData} from '../common/zones.ts';
 import type {DetectFailure} from '../shared/prayer.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
+/** The extension's 15 s detection window, plus time to load the zone polygons. */
+const DETECT_ANSWER_SECONDS = 30;
+
 /** In the desktop's clock format (Settings → Date & Time), like the top-bar clock. */
 function formatTime(unixTime: number): string {
     const desktopSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
@@ -53,6 +56,9 @@ export class ZonePage extends Adw.PreferencesPage {
     _locationHandlerId: number;
     _autoRow: Adw.SwitchRow;
     _detectRow: Adw.ActionRow;
+    _detectSpinner: Adw.Spinner;
+    _detectButton: Gtk.Button;
+    _answerTimeoutId = 0;
     _zoneGroup: Adw.PreferencesGroup;
     _zoneRow: Adw.ComboRow;
     _codes: string[] = [];
@@ -75,9 +81,13 @@ export class ZonePage extends Adw.PreferencesPage {
         locationGroup.add(this._autoRow);
 
         this._detectRow = new Adw.ActionRow({title: _('Last Detection')});
-        const detectButton = new Gtk.Button({label: _('Detect Now'), valign: Gtk.Align.CENTER});
-        detectButton.connect('clicked', () => settings.set_int64('detect-requested', unixNow()));
-        this._detectRow.add_suffix(detectButton);
+        this._detectSpinner = new Adw.Spinner({valign: Gtk.Align.CENTER});
+        this._detectRow.add_suffix(this._detectSpinner);
+        this._detectButton = new Gtk.Button({label: _('Detect Now'), valign: Gtk.Align.CENTER});
+        this._detectButton.connect('clicked', () =>
+            settings.set_int64('detect-requested', unixNow())
+        );
+        this._detectRow.add_suffix(this._detectButton);
         locationGroup.add(this._detectRow);
 
         this._zoneGroup = new Adw.PreferencesGroup({title: _('Zone')});
@@ -101,6 +111,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
         this._settingsHandlerIds = [
             settings.connect('changed::last-detected', () => this._showLastDetected()),
+            settings.connect('changed::detect-requested', () => this._showLastDetected()),
             settings.connect('changed::zone', () => this._selectZone()),
             settings.connect('changed::auto-detect', () => this._selectZone()),
         ];
@@ -113,6 +124,8 @@ export class ZonePage extends Adw.PreferencesPage {
     }
 
     destroy(): void {
+        if (this._answerTimeoutId) GLib.Source.remove(this._answerTimeoutId);
+        this._answerTimeoutId = 0;
         for (const id of this._settingsHandlerIds) this._settings.disconnect(id);
         this._locationSettings.disconnect(this._locationHandlerId);
         this._cancellable.cancel();
@@ -127,7 +140,29 @@ export class ZonePage extends Adw.PreferencesPage {
 
     _showLastDetected(): void {
         const time = this._settings.get_int64('last-detected');
-        if (time === 0) this._detectRow.subtitle = _('Not detected yet');
+        const requested = this._settings.get_int64('detect-requested');
+        const unanswered = requested > Math.abs(time);
+        const waited = unixNow() - requested;
+        const detecting = unanswered && waited >= 0 && waited < DETECT_ANSWER_SECONDS;
+        this._detectSpinner.visible = detecting;
+        this._detectButton.sensitive = !detecting;
+        if (this._answerTimeoutId) GLib.Source.remove(this._answerTimeoutId);
+        this._answerTimeoutId = 0;
+        if (detecting)
+            this._answerTimeoutId = GLib.timeout_add_seconds(
+                GLib.PRIORITY_DEFAULT,
+                DETECT_ANSWER_SECONDS - waited,
+                () => {
+                    this._answerTimeoutId = 0;
+                    this._showLastDetected();
+                    return GLib.SOURCE_REMOVE;
+                }
+            );
+
+        if (detecting) this._detectRow.subtitle = _('Detecting your location…');
+        else if (unanswered)
+            this._detectRow.subtitle = _('No answer from the extension yet; is it turned on?');
+        else if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
             this._detectRow.subtitle = failureText(
                 this._settings.get_string('detect-failure') as DetectFailure

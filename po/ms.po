@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-06 11:35+0800\n"
+"POT-Creation-Date: 2026-12-07 21:34+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -297,50 +297,20 @@ msgid "Audio"
 msgstr "Audio"
 
 #. Translators: time of the last detection, see https://docs.gtk.org/glib/method.DateTime.format.html
-#: extension/src/prefs/zonePage.ts:26
+#: extension/src/prefs/zonePage.ts:29
 msgid "%-d %B, %H:%M"
 msgstr "%-d %B, %H:%M"
 
 #. Translators: time of the last detection in 12-hour format, e.g. "6 December, 4:28 PM"
-#: extension/src/prefs/zonePage.ts:28
+#: extension/src/prefs/zonePage.ts:31
 msgid "%-d %B, %-l:%M %p"
 msgstr "%-d %B, %-l:%M %p"
 
-#: extension/src/prefs/zonePage.ts:62 extension/src/prefs/zonePage.ts:83
-#: extension/src/prefs/zonePage.ts:87
-msgid "Zone"
-msgstr "Zon"
+#: extension/src/prefs/zonePage.ts:37
+msgid "Could not detect: no location received"
+msgstr "Tidak dapat mengesan: tiada lokasi diterima"
 
-#: extension/src/prefs/zonePage.ts:67
-msgid "Location"
-msgstr "Lokasi"
-
-#: extension/src/prefs/zonePage.ts:71
-msgid "Detect Zone Automatically"
-msgstr "Kesan Zon Secara Automatik"
-
-#: extension/src/prefs/zonePage.ts:77
-msgid "Last Detection"
-msgstr "Pengesanan Terakhir"
-
-#: extension/src/prefs/zonePage.ts:78
-msgid "Detect Now"
-msgstr "Kesan Sekarang"
-
-#: extension/src/prefs/zonePage.ts:124
-msgid "Follows your location with Location Services"
-msgstr "Mengikut lokasi anda dengan Perkhidmatan Lokasi"
-
-#: extension/src/prefs/zonePage.ts:125
-msgid "Location Services are off (Settings → Privacy & Security → Location)"
-msgstr ""
-"Perkhidmatan Lokasi dimatikan (Tetapan → Privasi & Keselamatan → Lokasi)"
-
-#: extension/src/prefs/zonePage.ts:130
-msgid "Not detected yet"
-msgstr "Belum dikesan"
-
-#: extension/src/prefs/zonePage.ts:36
+#: extension/src/prefs/zonePage.ts:39
 msgid ""
 "Could not detect: location only approximate (as from an IP address); choose "
 "the zone manually"
@@ -348,27 +318,65 @@ msgstr ""
 "Tidak dapat mengesan: lokasi hanya anggaran (seperti daripada alamat IP); "
 "pilih zon secara manual"
 
-#: extension/src/prefs/zonePage.ts:38
+#: extension/src/prefs/zonePage.ts:41
 msgid "Could not detect: location service unavailable"
 msgstr "Tidak dapat mengesan: perkhidmatan lokasi tidak tersedia"
 
-#: extension/src/prefs/zonePage.ts:39
+#: extension/src/prefs/zonePage.ts:42
 msgid "Could not detect: zone boundaries could not be loaded"
 msgstr "Tidak dapat mengesan: sempadan zon tidak dapat dimuatkan"
 
-#: extension/src/prefs/zonePage.ts:34
-msgid "Could not detect: no location received"
-msgstr "Tidak dapat mengesan: tiada lokasi diterima"
+#: extension/src/prefs/zonePage.ts:68 extension/src/prefs/zonePage.ts:93
+#: extension/src/prefs/zonePage.ts:97
+msgid "Zone"
+msgstr "Zon"
 
-#: extension/src/prefs/zonePage.ts:136
+#: extension/src/prefs/zonePage.ts:73
+msgid "Location"
+msgstr "Lokasi"
+
+#: extension/src/prefs/zonePage.ts:77
+msgid "Detect Zone Automatically"
+msgstr "Kesan Zon Secara Automatik"
+
+#: extension/src/prefs/zonePage.ts:83
+msgid "Last Detection"
+msgstr "Pengesanan Terakhir"
+
+#: extension/src/prefs/zonePage.ts:86
+msgid "Detect Now"
+msgstr "Kesan Sekarang"
+
+#: extension/src/prefs/zonePage.ts:137
+msgid "Follows your location with Location Services"
+msgstr "Mengikut lokasi anda dengan Perkhidmatan Lokasi"
+
+#: extension/src/prefs/zonePage.ts:138
+msgid "Location Services are off (Settings → Privacy & Security → Location)"
+msgstr ""
+"Perkhidmatan Lokasi dimatikan (Tetapan → Privasi & Keselamatan → Lokasi)"
+
+#: extension/src/prefs/zonePage.ts:162
+msgid "Detecting your location…"
+msgstr "Mengesan lokasi anda…"
+
+#: extension/src/prefs/zonePage.ts:164
+msgid "No answer from the extension yet; is it turned on?"
+msgstr "Tiada jawapan daripada sambungan lagi; adakah ia dihidupkan?"
+
+#: extension/src/prefs/zonePage.ts:165
+msgid "Not detected yet"
+msgstr "Belum dikesan"
+
+#: extension/src/prefs/zonePage.ts:171
 msgid "Detected, but this area's zone is not published yet"
 msgstr "Dikesan, tetapi zon kawasan ini belum diterbitkan"
 
-#: extension/src/prefs/zonePage.ts:167
+#: extension/src/prefs/zonePage.ts:202
 #, javascript-format
 msgid "%s has no prayer times this year; choose another zone."
 msgstr "%s tiada waktu solat tahun ini; pilih zon lain."
 
-#: extension/src/prefs/zonePage.ts:170
+#: extension/src/prefs/zonePage.ts:205
 msgid "Set from your location."
 msgstr "Ditetapkan daripada lokasi anda."
