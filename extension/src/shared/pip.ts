@@ -128,24 +128,26 @@ export function findZone(
 }
 
 /**
- * The codes of the zones a location known only to within `radiusKm` of `point` could be in:
- * the zone `findZone` picks first, then every other code with an edge within `radiusKm`.
- * Empty when `findZone` finds nothing.
+ * The zone code for a location known only to within `radiusKm` of `point`: `current` while one of
+ * its edges is within reach, so that a fix near a boundary does not flip the zone, else the zone
+ * `findZone` picks. Either suits a place that close to their boundary. Undefined when `findZone`
+ * finds nothing; null for a zone not published yet.
  */
-export function zonesWithin(
+export function zoneForFix(
     zones: readonly IndexedZone[],
     point: Position,
-    radiusKm: number
-): (string | null)[] {
+    radiusKm: number,
+    current: string
+): string | null | undefined {
     const found = findZone(zones, point);
-    if (!found) return [];
+    if (!found) return undefined;
+    if (found.jakim_code === current) return current;
 
-    const codes = new Set([found.jakim_code]);
-    for (const zone of zones) {
-        const code = zone.properties.jakim_code;
-        if (codes.has(code)) continue;
-        if (!bboxContains(zone.bbox, point, radiusKm)) continue;
-        if (edgeDistanceKm(zone, point) <= radiusKm) codes.add(code);
-    }
-    return [...codes];
+    const reachesCurrent = zones.some(
+        zone =>
+            zone.properties.jakim_code === current &&
+            bboxContains(zone.bbox, point, radiusKm) &&
+            edgeDistanceKm(zone, point) <= radiusKm
+    );
+    return reachesCurrent ? current : found.jakim_code;
 }

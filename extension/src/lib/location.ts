@@ -11,8 +11,9 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
-import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
+import {zoneForFix, type IndexedZone} from '../shared/pip.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
+import type {DetectFailure} from '../shared/prayer.ts';
 import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
@@ -20,7 +21,10 @@ Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish')
 const BUS_NAME = 'org.freedesktop.GeoClue2';
 /** GeoClue lets this desktop ID locate without asking (see /etc/geoclue/geoclue.conf). */
 const DESKTOP_ID = 'org.gnome.Shell';
-/** Wi-Fi positioning; CITY is GeoIP only, about 25 km, which spans several Klang Valley zones. */
+/**
+ * Wi-Fi and cell positioning. CITY is GeoIP only; GPS sources are EXACT, so GeoClue never starts
+ * them for this client (a following client would keep the GNSS powered for no better zone).
+ */
 const ACCURACY = Geoclue.AccuracyLevel.STREET;
 /**
  * GeoClue reports a new location only this far from the last one, so standing still costs
@@ -29,6 +33,8 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
+/** Catches GeoIP if GeoClue's labels change: Wi-Fi fixes are well under this, GeoIP about 25 km. */
+const MAX_ACCURACY_KM = 10;
 
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 
@@ -74,6 +80,21 @@ function createClient(manager: Geoclue.ManagerProxy): Promise<string> {
 interface Fix {
     point: Position;
     accuracyKm: number;
+    /** GeoClue's label for the source: "WiFi", "3GPP", "GeoIP (ichnaea)"... */
+    description: string;
+}
+
+/**
+ * GeoIP, from GeoClue's IP source or from a Wi-Fi lookup the service answered by IP ("ipf
+ * fallback (from WiFi data)"). Its accuracy is the service's guess: an address can locate to
+ * another state, where a 25 km circle may still fit inside one zone (Kota Kinabalu, Miri...).
+ */
+function isApproximate({accuracyKm, description}: Fix): boolean {
+    return (
+        accuracyKm > MAX_ACCURACY_KM ||
+        description.startsWith('GeoIP') ||
+        description.startsWith('ipf fallback')
+    );
 }
 
 /**
@@ -159,6 +180,7 @@ class LocationClient {
             this.fix = {
                 point: [location.longitude, location.latitude],
                 accuracyKm: location.accuracy / 1000,
+                description: location.description ?? '',
             };
             this._onFix(this.fix);
         } catch (error) {
@@ -171,8 +193,8 @@ class LocationClient {
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
  * polygons. "Detect now" (`detect-requested` set to the time) connects a new client. Each new
- * client waits for a fix precise enough to name one zone (GeoClue sends GeoIP first, then Wi-Fi);
- * when not following, it stops after that detection.
+ * client waits for a Wi-Fi or cell fix; GeoIP, which GeoClue sends first, never decides. When not
+ * following, the client stops after that detection.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -247,7 +269,7 @@ export class ZoneDetector {
     }
 
     /**
-     * Gives a rough fix 15 s for a precise one to follow, then checks the latest fix. With no fix
+     * Gives GeoIP 15 s for a Wi-Fi fix to follow, then checks the latest fix. With no fix
      * by then, records the failure and checks the first one that arrives, however late.
      */
     _connect(): void {
@@ -259,7 +281,7 @@ export class ZoneDetector {
                 this._check(fix);
             } else {
                 this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
-                this._recordFailure();
+                this._recordFailure('no-location');
             }
             return GLib.SOURCE_REMOVE;
         });
@@ -276,7 +298,7 @@ export class ZoneDetector {
 
     _onError(error: unknown): void {
         this._logger.warn(`Could not get the location: ${error}`);
-        this._recordFailure();
+        this._recordFailure('unavailable');
         this._disconnect();
         if (this.isFollowing()) this._reconnectLater();
     }
@@ -306,35 +328,35 @@ export class ZoneDetector {
     }
 
     /**
-     * Keeps the current zone when the location is outside every zone or not coded yet, and
-     * when it is too rough to tell zones apart.
+     * Keeps the current zone when the location is outside every zone or not coded yet, when it
+     * is GeoIP, and while the current zone is within the fix's accuracy.
      */
-    async _check({point, accuracyKm}: Fix): Promise<void> {
+    async _check(fix: Fix): Promise<void> {
+        if (isApproximate(fix)) {
+            // GeoIP comes first; the Wi-Fi fix may follow within the timeout.
+            if (this._timeoutId) return;
+            this._logger.warn(
+                `Location only approximate: ${fix.description}, ${Math.round(fix.accuracyKm)} km`
+            );
+            this._recordFailure('approximate');
+            this._endDetection();
+            return;
+        }
         this._checkCancellable?.cancel();
         const cancellable = new Gio.Cancellable();
         this._checkCancellable = cancellable;
         try {
             const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
-            const codes = zonesWithin(zones, point, accuracyKm);
-            if (codes.length > 1) {
-                // Most likely GeoIP; the Wi-Fi fix comes a few seconds later.
-                if (this._timeoutId) return;
-                const candidates = codes.map(code => code ?? 'unpublished').join(', ');
-                this._logger.warn(
-                    `Location accurate only to ${Math.round(accuracyKm)} km (${candidates})`
-                );
-                this._recordFailure();
-            } else {
-                const [code] = codes;
-                if (code) this._settings.set_string('zone', code);
-                // Before last-detected, which prefs watches.
-                this._settings.set_boolean('detected-unpublished', code === null);
-                this._settings.set_int64('last-detected', unixNow());
-            }
+            const current = this._settings.get_string('zone');
+            const code = zoneForFix(zones, fix.point, fix.accuracyKm, current);
+            if (code) this._settings.set_string('zone', code);
+            // Before last-detected, which prefs watches.
+            this._settings.set_boolean('detected-unpublished', code === null);
+            this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
             if (isCancelled(error)) return;
             this._logger.warn(`Could not detect the zone: ${error}`);
-            this._recordFailure();
+            this._recordFailure('no-zone-data');
         }
         this._endDetection();
     }
@@ -360,7 +382,9 @@ export class ZoneDetector {
     }
 
     /** Stores minus the time of the attempt, so that prefs can tell a failure from a success. */
-    _recordFailure(): void {
+    _recordFailure(reason: DetectFailure): void {
+        // Before last-detected, which prefs watches.
+        this._settings.set_string('detect-failure', reason);
         this._settings.set_int64('last-detected', -unixNow());
     }
 }

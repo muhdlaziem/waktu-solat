@@ -18,6 +18,9 @@ export const PANEL_POSITIONS = ['left', 'center', 'right'] as const;
 
 export type PanelPosition = (typeof PANEL_POSITIONS)[number];
 
+/** Why the last zone detection failed; the values of the `detect-failure` setting. */
+export type DetectFailure = 'no-location' | 'approximate' | 'unavailable' | 'no-zone-data';
+
 /** The current moment in Malaysia time: ISO calendar date and minutes since midnight. */
 export interface MytNow {
     date: string;

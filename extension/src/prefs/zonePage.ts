@@ -14,6 +14,7 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
+import type {DetectFailure} from '../shared/prayer.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
 /** In the desktop's clock format (Settings → Date & Time), like the top-bar clock. */
@@ -26,6 +27,18 @@ function formatTime(unixTime: number): string {
             : /* Translators: time of the last detection in 12-hour format, e.g. "6 December, 4:28 PM" */
               _('%-d %B, %-l:%M %p');
     return GLib.DateTime.new_from_unix_local(unixTime).format(format) ?? '';
+}
+
+function failureText(reason: DetectFailure): string {
+    const texts: Record<DetectFailure, string> = {
+        'no-location': _('Could not detect: no location received'),
+        approximate: _(
+            'Could not detect: location only approximate (as from an IP address); choose the zone manually'
+        ),
+        unavailable: _('Could not detect: location service unavailable'),
+        'no-zone-data': _('Could not detect: zone boundaries could not be loaded'),
+    };
+    return texts[reason];
 }
 
 export class ZonePage extends Adw.PreferencesPage {
@@ -116,7 +129,9 @@ export class ZonePage extends Adw.PreferencesPage {
         const time = this._settings.get_int64('last-detected');
         if (time === 0) this._detectRow.subtitle = _('Not detected yet');
         else if (time < 0)
-            this._detectRow.subtitle = _('Could not detect: location unavailable or too imprecise');
+            this._detectRow.subtitle = failureText(
+                this._settings.get_string('detect-failure') as DetectFailure
+            );
         else if (this._settings.get_boolean('detected-unpublished'))
             this._detectRow.subtitle = _("Detected, but this area's zone is not published yet");
         else this._detectRow.subtitle = formatTime(time);
