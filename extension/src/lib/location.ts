@@ -20,7 +20,10 @@ Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish')
 const BUS_NAME = 'org.freedesktop.GeoClue2';
 /** GeoClue lets this desktop ID locate without asking (see /etc/geoclue/geoclue.conf). */
 const DESKTOP_ID = 'org.gnome.Shell';
-/** Wi-Fi positioning; CITY is GeoIP only, about 25 km, which spans several Klang Valley zones. */
+/**
+ * Wi-Fi and cell positioning. CITY is GeoIP only; GPS sources are EXACT, so GeoClue never starts
+ * them for this client (a following client would keep the GNSS powered for no better zone).
+ */
 const ACCURACY = Geoclue.AccuracyLevel.STREET;
 /**
  * GeoClue reports a new location only this far from the last one, so standing still costs
@@ -29,6 +32,11 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
+/**
+ * Coarser fixes count as GeoIP whatever their source says: a Wi-Fi lookup the service cannot
+ * answer may come back located by IP. Wi-Fi fixes are well under this; GeoIP is about 25 km.
+ */
+const MAX_ACCURACY_KM = 10;
 
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 
@@ -74,6 +82,21 @@ function createClient(manager: Geoclue.ManagerProxy): Promise<string> {
 interface Fix {
     point: Position;
     accuracyKm: number;
+    /** GeoClue's label for the source: "WiFi", "3GPP", "GeoIP (ichnaea)"... */
+    description: string;
+}
+
+/**
+ * GeoIP, from GeoClue's IP source or from a Wi-Fi lookup the service answered by IP ("ipf
+ * fallback (from WiFi data)"). Its accuracy is the service's guess: an address can locate to
+ * another state, where a 25 km circle may still fit inside one zone (Kota Kinabalu, Miri...).
+ */
+function isApproximate({accuracyKm, description}: Fix): boolean {
+    return (
+        accuracyKm > MAX_ACCURACY_KM ||
+        description.startsWith('GeoIP') ||
+        description.startsWith('ipf fallback')
+    );
 }
 
 /**
@@ -159,6 +182,7 @@ class LocationClient {
             this.fix = {
                 point: [location.longitude, location.latitude],
                 accuracyKm: location.accuracy / 1000,
+                description: location.description ?? '',
             };
             this._onFix(this.fix);
         } catch (error) {
@@ -171,8 +195,8 @@ class LocationClient {
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
  * polygons. "Detect now" (`detect-requested` set to the time) connects a new client. Each new
- * client waits for a fix precise enough to name one zone (GeoClue sends GeoIP first, then Wi-Fi);
- * when not following, it stops after that detection.
+ * client waits for a Wi-Fi or cell fix precise enough to name one zone; GeoIP, which GeoClue sends
+ * first, never decides. When not following, the client stops after that detection.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -247,7 +271,7 @@ export class ZoneDetector {
     }
 
     /**
-     * Gives a rough fix 15 s for a precise one to follow, then checks the latest fix. With no fix
+     * Gives GeoIP 15 s for a Wi-Fi fix to follow, then checks the latest fix. With no fix
      * by then, records the failure and checks the first one that arrives, however late.
      */
     _connect(): void {
@@ -307,35 +331,46 @@ export class ZoneDetector {
 
     /**
      * Keeps the current zone when the location is outside every zone or not coded yet, and
-     * when it is too rough to tell zones apart.
+     * when it is GeoIP or too rough to tell zones apart.
      */
-    async _check({point, accuracyKm}: Fix): Promise<void> {
+    async _check(fix: Fix): Promise<void> {
+        if (isApproximate(fix)) {
+            this._rejectRough(
+                `Location only approximate: ${fix.description}, ${Math.round(fix.accuracyKm)} km`
+            );
+            return;
+        }
         this._checkCancellable?.cancel();
         const cancellable = new Gio.Cancellable();
         this._checkCancellable = cancellable;
         try {
             const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
-            const codes = zonesWithin(zones, point, accuracyKm);
+            const codes = zonesWithin(zones, fix.point, fix.accuracyKm);
             if (codes.length > 1) {
-                // Most likely GeoIP; the Wi-Fi fix comes a few seconds later.
-                if (this._timeoutId) return;
                 const candidates = codes.map(code => code ?? 'unpublished').join(', ');
-                this._logger.warn(
-                    `Location accurate only to ${Math.round(accuracyKm)} km (${candidates})`
+                this._rejectRough(
+                    `Location accurate only to ${Math.round(fix.accuracyKm)} km (${candidates})`
                 );
-                this._recordFailure();
-            } else {
-                const [code] = codes;
-                if (code) this._settings.set_string('zone', code);
-                // Before last-detected, which prefs watches.
-                this._settings.set_boolean('detected-unpublished', code === null);
-                this._settings.set_int64('last-detected', unixNow());
+                return;
             }
+            const [code] = codes;
+            if (code) this._settings.set_string('zone', code);
+            // Before last-detected, which prefs watches.
+            this._settings.set_boolean('detected-unpublished', code === null);
+            this._settings.set_int64('last-detected', unixNow());
         } catch (error) {
             if (isCancelled(error)) return;
             this._logger.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
         }
+        this._endDetection();
+    }
+
+    /** Within the timeout a better fix may follow; after it, a rough fix is a failed detection. */
+    _rejectRough(reason: string): void {
+        if (this._timeoutId) return;
+        this._logger.warn(reason);
+        this._recordFailure();
         this._endDetection();
     }
 
