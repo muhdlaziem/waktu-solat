@@ -11,7 +11,7 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
-import {zonesWithin, type IndexedZone} from '../shared/pip.ts';
+import {zoneForFix, type IndexedZone} from '../shared/pip.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
 import type {Position} from '../shared/schema.ts';
 
@@ -195,8 +195,8 @@ class LocationClient {
  * Keeps the zone matching the location. While auto-detect and Location Services are on, a
  * GeoClue client stays connected and each move it reports is checked against the zone
  * polygons. "Detect now" (`detect-requested` set to the time) connects a new client. Each new
- * client waits for a Wi-Fi or cell fix precise enough to name one zone; GeoIP, which GeoClue sends
- * first, never decides. When not following, the client stops after that detection.
+ * client waits for a Wi-Fi or cell fix; GeoIP, which GeoClue sends first, never decides. When not
+ * following, the client stops after that detection.
  */
 export class ZoneDetector {
     _settings: Gio.Settings;
@@ -330,14 +330,18 @@ export class ZoneDetector {
     }
 
     /**
-     * Keeps the current zone when the location is outside every zone or not coded yet, and
-     * when it is GeoIP or too rough to tell zones apart.
+     * Keeps the current zone when the location is outside every zone or not coded yet, when it
+     * is GeoIP, and while the current zone is within the fix's accuracy.
      */
     async _check(fix: Fix): Promise<void> {
         if (isApproximate(fix)) {
-            this._rejectRough(
+            // GeoIP comes first; the Wi-Fi fix may follow within the timeout.
+            if (this._timeoutId) return;
+            this._logger.warn(
                 `Location only approximate: ${fix.description}, ${Math.round(fix.accuracyKm)} km`
             );
+            this._recordFailure();
+            this._endDetection();
             return;
         }
         this._checkCancellable?.cancel();
@@ -345,15 +349,8 @@ export class ZoneDetector {
         this._checkCancellable = cancellable;
         try {
             const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
-            const codes = zonesWithin(zones, fix.point, fix.accuracyKm);
-            if (codes.length > 1) {
-                const candidates = codes.map(code => code ?? 'unpublished').join(', ');
-                this._rejectRough(
-                    `Location accurate only to ${Math.round(fix.accuracyKm)} km (${candidates})`
-                );
-                return;
-            }
-            const [code] = codes;
+            const current = this._settings.get_string('zone');
+            const code = zoneForFix(zones, fix.point, fix.accuracyKm, current);
             if (code) this._settings.set_string('zone', code);
             // Before last-detected, which prefs watches.
             this._settings.set_boolean('detected-unpublished', code === null);
@@ -363,14 +360,6 @@ export class ZoneDetector {
             this._logger.warn(`Could not detect the zone: ${error}`);
             this._recordFailure();
         }
-        this._endDetection();
-    }
-
-    /** Within the timeout a better fix may follow; after it, a rough fix is a failed detection. */
-    _rejectRough(reason: string): void {
-        if (this._timeoutId) return;
-        this._logger.warn(reason);
-        this._recordFailure();
         this._endDetection();
     }
 

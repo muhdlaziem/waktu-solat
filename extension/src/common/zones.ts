@@ -28,7 +28,7 @@ export class ZoneData {
         return this._load<ZoneInfo[]>(year, 'zones.json', cancellable);
     }
 
-    /** The polygons, indexed for zonesWithin. */
+    /** The polygons, indexed for zoneForFix. */
     async getZones(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
         return indexZones(await this._load<ZoneCollection>(year, 'zones.geojson', cancellable));
     }

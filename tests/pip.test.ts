@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {findZone, indexZones, zonesWithin} from '../extension/src/shared/pip.ts';
+import {findZone, indexZones, zoneForFix} from '../extension/src/shared/pip.ts';
 import type {Ring, ZoneCollection, ZoneFeature} from '../extension/src/shared/schema.ts';
 
 function square(minLon: number, minLat: number, size: number): Ring {
@@ -72,28 +72,45 @@ test('returns null beyond the limit', () => {
     assert.equal(findZone(zones, [102.05, 3.5], 1), null);
 });
 
-test('a precise fix inside a zone gives only that zone', () => {
-    assert.deepEqual(zonesWithin(zones, [101.1, 3.1], 0.05), ['OUTER']);
+test('a precise fix gives the zone it is in', () => {
+    assert.equal(zoneForFix(zones, [101.1, 3.1], 0.05, 'ISLANDS'), 'OUTER');
+    assert.equal(zoneForFix(zones, [101.5, 3.5], 0.05, 'OUTER'), 'ENCLAVE');
 });
 
-test('a rough fix lists every zone within its accuracy, the zone at the point first', () => {
-    // 0.1° (about 11 km) west of the enclave, as GeoIP near Putrajaya would be.
-    assert.deepEqual(zonesWithin(zones, [101.3, 3.5], 25), ['OUTER', 'ENCLAVE']);
-    assert.deepEqual(zonesWithin(zones, [101.3, 3.5], 5), ['OUTER']);
-    assert.deepEqual(zonesWithin(zones, [101.5, 3.5], 25), ['ENCLAVE', 'OUTER']);
+test('keeps the current zone while its edge is within the accuracy', () => {
+    // 0.1° (about 11 km) west of the enclave.
+    assert.equal(zoneForFix(zones, [101.3, 3.5], 25, 'ENCLAVE'), 'ENCLAVE');
+    assert.equal(zoneForFix(zones, [101.3, 3.5], 5, 'ENCLAVE'), 'OUTER');
 });
 
-test('districts that share a code count once', () => {
-    const halves = indexZones({
+test('any district of the current zone counts', () => {
+    const strip = indexZones({
         type: 'FeatureCollection',
         features: [
             feature('SAME', {type: 'Polygon', coordinates: [square(101, 3, 0.5)]}),
-            feature('SAME', {type: 'Polygon', coordinates: [square(101.5, 3, 0.5)]}),
+            feature('OTHER', {type: 'Polygon', coordinates: [square(101.5, 3, 0.5)]}),
+            feature('SAME', {type: 'Polygon', coordinates: [square(102, 3, 0.5)]}),
         ],
     });
-    assert.deepEqual(zonesWithin(halves, [101.49, 3.2], 10), ['SAME']);
+    // About 2 km from the second SAME district, 53 km from the first.
+    assert.equal(zoneForFix(strip, [101.98, 3.2], 5, 'SAME'), 'SAME');
+    assert.equal(zoneForFix(strip, [101.98, 3.2], 1, 'SAME'), 'OTHER');
 });
 
-test('nothing within reach gives no zones', () => {
-    assert.deepEqual(zonesWithin(zones, [103, 3.5], 25), []);
+test('a zone not published yet gives null', () => {
+    const pending = indexZones({
+        type: 'FeatureCollection',
+        features: [
+            {
+                type: 'Feature',
+                properties: {name: 'Pending', state: 'TST', jakim_code: null},
+                geometry: {type: 'Polygon', coordinates: [square(101, 3, 1)]},
+            },
+        ],
+    });
+    assert.equal(zoneForFix(pending, [101.5, 3.5], 1, 'WLY01'), null);
+});
+
+test('nothing within reach gives undefined', () => {
+    assert.equal(zoneForFix(zones, [103, 3.5], 25, 'OUTER'), undefined);
 });
