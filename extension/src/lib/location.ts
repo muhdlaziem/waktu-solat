@@ -13,6 +13,7 @@ import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import {zoneForFix, type IndexedZone} from '../shared/pip.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
+import type {DetectFailure} from '../shared/prayer.ts';
 import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
@@ -32,14 +33,8 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
 const TIMEOUT_SECONDS = 15;
-/**
- * Coarser fixes count as GeoIP whatever their source says: a Wi-Fi lookup the service cannot
- * answer may come back located by IP. Wi-Fi fixes are well under this; GeoIP is about 25 km.
- */
+/** Catches GeoIP if GeoClue's labels change: Wi-Fi fixes are well under this, GeoIP about 25 km. */
 const MAX_ACCURACY_KM = 10;
-
-/** Values of the `detect-failure` setting, which prefs shows. */
-type DetectFailure = 'no-location' | 'approximate' | 'unavailable' | 'no-zone-data';
 
 type ProxyClass<T> = new (properties: Partial<Gio.DBusProxy.ConstructorProps>) => T;
 

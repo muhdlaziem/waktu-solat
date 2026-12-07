@@ -16,8 +16,12 @@ function square(minLon: number, minLat: number, size: number): Ring {
     ];
 }
 
-function feature(code: string, geometry: ZoneFeature['geometry']): ZoneFeature {
-    return {type: 'Feature', properties: {name: code, state: 'TST', jakim_code: code}, geometry};
+function feature(code: string | null, geometry: ZoneFeature['geometry']): ZoneFeature {
+    return {
+        type: 'Feature',
+        properties: {name: code ?? 'Pending', state: 'TST', jakim_code: code},
+        geometry,
+    };
 }
 
 // A district with an enclave (like Sepang around Putrajaya), plus a zone made of two islands.
@@ -100,13 +104,7 @@ test('any district of the current zone counts', () => {
 test('a zone not published yet gives null', () => {
     const pending = indexZones({
         type: 'FeatureCollection',
-        features: [
-            {
-                type: 'Feature',
-                properties: {name: 'Pending', state: 'TST', jakim_code: null},
-                geometry: {type: 'Polygon', coordinates: [square(101, 3, 1)]},
-            },
-        ],
+        features: [feature(null, {type: 'Polygon', coordinates: [square(101, 3, 1)]})],
     });
     assert.equal(zoneForFix(pending, [101.5, 3.5], 1, 'WLY01'), null);
 });
