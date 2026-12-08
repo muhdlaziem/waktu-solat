@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {normalizeDays} from '../extension/src/shared/normalize.ts';
@@ -15,6 +16,8 @@ import {
     minutesOf,
     nextPrayer,
     prayersOfDay,
+    SOUND_PRAYERS,
+    soundFileKey,
 } from '../extension/src/shared/prayer.ts';
 import {PRAYERS} from '../extension/src/shared/schema.ts';
 import type {PrayerDay, RawEsolatResponse} from '../extension/src/shared/schema.ts';
@@ -131,6 +134,16 @@ test('the five daily prayers play a sound, and Imsak only in Ramadan', () => {
         due.filter(({prayer}) => hasSound(prayer, perlisRamadanDay)),
         [{prayer: 'fajr', minutesBefore: 0}]
     );
+});
+
+test('the schema has a sound file setting for each sound prayer, and no other', () => {
+    const schemaUrl = new URL(
+        '../extension/static/schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml',
+        import.meta.url
+    );
+    const schema = readFileSync(schemaUrl, 'utf8');
+    const keys = [...schema.matchAll(/<key name="(notify-sound-file-[a-z]+)"/g)].map(m => m[1]);
+    assert.deepEqual(keys, SOUND_PRAYERS.map(soundFileKey));
 });
 
 test('isFriday', () => {

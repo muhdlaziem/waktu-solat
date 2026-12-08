@@ -10,9 +10,8 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {PANEL_FORMATS, PANEL_POSITIONS, SOUND_PRAYERS} from '../shared/prayer.ts';
-import type {PanelFormat, PanelPosition} from '../shared/prayer.ts';
-import type {Prayer} from '../shared/schema.ts';
+import {PANEL_FORMATS, PANEL_POSITIONS, SOUND_PRAYERS, soundFileKey} from '../shared/prayer.ts';
+import type {PanelFormat, PanelPosition, SoundPrayer} from '../shared/prayer.ts';
 
 export class GeneralPage extends Adw.PreferencesPage {
     static {
@@ -99,7 +98,7 @@ export class GeneralPage extends Adw.PreferencesPage {
         settings.bind('notify', soundRow, 'sensitive', Gio.SettingsBindFlags.GET);
         notifyGroup.add(soundRow);
 
-        const prayerNames: Partial<Record<Prayer, string>> = {
+        const prayerNames: Record<SoundPrayer, string> = {
             imsak: _('Imsak in Ramadan'),
             fajr: _('Fajr'),
             dhuhr: _('Dhuhr'),
@@ -107,10 +106,8 @@ export class GeneralPage extends Adw.PreferencesPage {
             maghrib: _('Maghrib'),
             isha: _('Isha'),
         };
-        for (const prayer of SOUND_PRAYERS) {
-            const key = `notify-sound-file-${prayer}`;
-            soundRow.add_row(this._soundFileRow(key, prayerNames[prayer]));
-        }
+        for (const prayer of SOUND_PRAYERS)
+            soundRow.add_row(this._soundFileRow(soundFileKey(prayer), prayerNames[prayer]));
 
         const dataGroup = new Adw.PreferencesGroup({
             title: _('Data'),
@@ -151,7 +148,7 @@ export class GeneralPage extends Adw.PreferencesPage {
     }
 
     /** A row with the file of the sound setting `key`, and buttons to play, choose and reset it. */
-    _soundFileRow(key: string, title: string | undefined): Adw.ActionRow {
+    _soundFileRow(key: string, title: string): Adw.ActionRow {
         const row = new Adw.ActionRow({title, use_markup: false});
         const previewButton = new Gtk.Button({
             icon_name: 'media-playback-start-symbolic',
@@ -193,7 +190,7 @@ export class GeneralPage extends Adw.PreferencesPage {
         });
         const path = this._settings.get_string(key);
         const soundPaths = SOUND_PRAYERS.map(prayer =>
-            this._settings.get_string(`notify-sound-file-${prayer}`)
+            this._settings.get_string(soundFileKey(prayer))
         );
         // Choosing a file for each prayer from one folder starts in that folder.
         const otherPath = soundPaths.find(file => file !== '');
@@ -232,10 +229,10 @@ export class GeneralPage extends Adw.PreferencesPage {
             const window = this.get_root() as Adw.PreferencesWindow;
             window.add_toast(new Adw.Toast({title, use_markup: false}));
         });
-        media.play();
         button.icon_name = 'media-playback-stop-symbolic';
         button.tooltip_text = _('Stop');
         this._preview = {media, button};
+        media.play();
     }
 
     _stopPreview(): void {
