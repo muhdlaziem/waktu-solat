@@ -13,7 +13,7 @@ import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
 import {zoneForFix, type IndexedZone} from '../shared/pip.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
-import type {DetectFailure} from '../shared/prayer.ts';
+import {DETECT_TIMEOUT_SECONDS, isDetectPending, type DetectFailure} from '../shared/prayer.ts';
 import type {Position} from '../shared/schema.ts';
 
 Gio._promisify(Geoclue.ClientProxy.prototype, 'call_start', 'call_start_finish');
@@ -32,7 +32,6 @@ const ACCURACY = Geoclue.AccuracyLevel.STREET;
  * set only after a detection.
  */
 const DISTANCE_THRESHOLD_METRES = 1000;
-const TIMEOUT_SECONDS = 15;
 /** Catches GeoIP if GeoClue's labels change: Wi-Fi fixes are well under this, GeoIP about 25 km. */
 const MAX_ACCURACY_KM = 10;
 
@@ -264,8 +263,10 @@ export class ZoneDetector {
      * short by the lock screen.
      */
     _isDetectPending(): boolean {
-        const requested = this._settings.get_int64('detect-requested');
-        return requested > Math.abs(this._settings.get_int64('last-detected'));
+        return isDetectPending(
+            this._settings.get_int64('detect-requested'),
+            this._settings.get_int64('last-detected')
+        );
     }
 
     /**
@@ -274,17 +275,21 @@ export class ZoneDetector {
      */
     _connect(): void {
         if (this._timeoutId) GLib.Source.remove(this._timeoutId);
-        this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TIMEOUT_SECONDS, () => {
-            this._timeoutId = 0;
-            const fix = this._client!.fix;
-            if (fix) {
-                this._check(fix);
-            } else {
-                this._logger.warn(`No location after ${TIMEOUT_SECONDS} s`);
-                this._recordFailure('no-location');
+        this._timeoutId = GLib.timeout_add_seconds(
+            GLib.PRIORITY_DEFAULT,
+            DETECT_TIMEOUT_SECONDS,
+            () => {
+                this._timeoutId = 0;
+                const fix = this._client!.fix;
+                if (fix) {
+                    this._check(fix);
+                } else {
+                    this._logger.warn(`No location after ${DETECT_TIMEOUT_SECONDS} s`);
+                    this._recordFailure('no-location');
+                }
+                return GLib.SOURCE_REMOVE;
             }
-            return GLib.SOURCE_REMOVE;
-        });
+        );
         this._client = new LocationClient(
             fix => this._onFix(fix),
             error => this._onError(error)

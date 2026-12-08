@@ -21,6 +21,17 @@ export type PanelPosition = (typeof PANEL_POSITIONS)[number];
 /** Why the last zone detection failed; the values of the `detect-failure` setting. */
 export type DetectFailure = 'no-location' | 'approximate' | 'unavailable' | 'no-zone-data';
 
+/** How long a new location client gives GeoIP for a Wi-Fi or cell fix to follow. */
+export const DETECT_TIMEOUT_SECONDS = 15;
+
+/**
+ * Whether a "Detect now" made at `requested` is still unanswered by `lastDetected`, the
+ * `last-detected` setting (minus the time when the detection failed).
+ */
+export function isDetectPending(requested: number, lastDetected: number): boolean {
+    return requested > Math.abs(lastDetected);
+}
+
 /** The current moment in Malaysia time: ISO calendar date and minutes since midnight. */
 export interface MytNow {
     date: string;
