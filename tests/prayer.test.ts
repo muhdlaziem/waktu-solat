@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
+    hasSound,
     isDetectPending,
     isFriday,
     isRamadan,
@@ -14,6 +16,8 @@ import {
     minutesOf,
     nextPrayer,
     prayersOfDay,
+    SOUND_PRAYERS,
+    soundFileKey,
 } from '../extension/src/shared/prayer.ts';
 import {PRAYERS} from '../extension/src/shared/schema.ts';
 import type {PrayerDay, RawEsolatResponse} from '../extension/src/shared/schema.ts';
@@ -112,6 +116,34 @@ test('imsak is shown during Ramadan, except where it equals fajr', () => {
 
     assert.equal(isRamadan('1447-09-30'), true);
     assert.equal(isRamadan('1447-10-01'), false);
+});
+
+test('the five daily prayers play a sound, and Imsak only in Ramadan', () => {
+    assert.deepEqual(
+        PRAYERS.filter(prayer => hasSound(prayer, firstDay2027)),
+        ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+    );
+    const ramadanDay = {...firstDay2027, hijri: '1448-09-01'};
+    assert.equal(hasSound('imsak', ramadanDay), true);
+    assert.equal(hasSound('syuruk', ramadanDay), false);
+    assert.equal(hasSound('dhuha', ramadanDay), false);
+
+    const perlisRamadanDay = {...ramadanDay, imsak: ramadanDay.fajr};
+    const due = dueNotifications(perlisRamadanDay, minutesOf('06:10'), withoutImsakDhuha, 0);
+    assert.deepEqual(
+        due.filter(({prayer}) => hasSound(prayer, perlisRamadanDay)),
+        [{prayer: 'fajr', minutesBefore: 0}]
+    );
+});
+
+test('the schema has a sound file setting for each sound prayer, and no other', () => {
+    const schemaUrl = new URL(
+        '../extension/static/schemas/org.gnome.shell.extensions.waktu-solat.gschema.xml',
+        import.meta.url
+    );
+    const schema = readFileSync(schemaUrl, 'utf8');
+    const keys = [...schema.matchAll(/<key name="(notify-sound-file-[a-z]+)"/g)].map(m => m[1]);
+    assert.deepEqual(keys, SOUND_PRAYERS.map(soundFileKey));
 });
 
 test('isFriday', () => {

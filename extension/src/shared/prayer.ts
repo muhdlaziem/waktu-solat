@@ -18,6 +18,16 @@ export const PANEL_POSITIONS = ['left', 'center', 'right'] as const;
 
 export type PanelPosition = (typeof PANEL_POSITIONS)[number];
 
+/** The prayers that can play a sound, in day order. */
+export const SOUND_PRAYERS = ['imsak', 'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+
+export type SoundPrayer = (typeof SOUND_PRAYERS)[number];
+
+/** The setting holding the sound file of `prayer`; the schema has one for each sound prayer. */
+export function soundFileKey(prayer: Prayer): string {
+    return `notify-sound-file-${prayer}`;
+}
+
 /** Why the last zone detection failed; the values of the `detect-failure` setting. */
 export type DetectFailure = 'no-location' | 'approximate' | 'unavailable' | 'no-zone-data';
 
@@ -63,6 +73,16 @@ export function isFriday(isoDate: string): boolean {
 /** Whether an ISO Hijri date (`1447-09-01`) falls in Ramadan, the ninth month. */
 export function isRamadan(hijri: string): boolean {
     return Number(hijri.split('-')[1]) === 9;
+}
+
+/**
+ * Whether `prayer` plays a sound on `day`: the five daily prayers, called with the azan, and
+ * Imsak in Ramadan, when it marks the start of the fast.
+ */
+export function hasSound(prayer: Prayer, day: PrayerDay): boolean {
+    return prayer === 'imsak'
+        ? isRamadan(day.hijri)
+        : SOUND_PRAYERS.includes(prayer as SoundPrayer);
 }
 
 /**

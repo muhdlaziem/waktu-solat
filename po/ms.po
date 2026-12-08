@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-08 09:56+0800\n"
+"POT-Creation-Date: 2026-12-08 15:13+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -46,7 +46,7 @@ msgstr "Jumaat"
 msgid "Imsak"
 msgstr "Imsak"
 
-#: extension/src/lib/labels.ts:18
+#: extension/src/lib/labels.ts:18 extension/src/prefs/generalPage.ts:104
 msgid "Fajr"
 msgstr "Subuh"
 
@@ -58,19 +58,19 @@ msgstr "Syuruk"
 msgid "Dhuha"
 msgstr "Dhuha"
 
-#: extension/src/lib/labels.ts:21
+#: extension/src/lib/labels.ts:21 extension/src/prefs/generalPage.ts:105
 msgid "Dhuhr"
 msgstr "Zohor"
 
-#: extension/src/lib/labels.ts:22
+#: extension/src/lib/labels.ts:22 extension/src/prefs/generalPage.ts:106
 msgid "Asr"
 msgstr "Asar"
 
-#: extension/src/lib/labels.ts:23
+#: extension/src/lib/labels.ts:23 extension/src/prefs/generalPage.ts:107
 msgid "Maghrib"
 msgstr "Maghrib"
 
-#: extension/src/lib/labels.ts:24
+#: extension/src/lib/labels.ts:24 extension/src/prefs/generalPage.ts:108
 msgid "Isha"
 msgstr "Isyak"
 
@@ -155,20 +155,24 @@ msgstr "Zulkaedah"
 msgid "Dhu al-Hijjah"
 msgstr "Zulhijah"
 
-#: extension/src/lib/notifier.ts:62 extension/src/lib/notifier.ts:69
-#: extension/src/lib/notifier.ts:190
+#: extension/src/lib/notifier.ts:59 extension/src/lib/notifier.ts:66
+#: extension/src/lib/notifier.ts:187
 msgid "Waktu Solat"
 msgstr "Waktu Solat"
 
-#: extension/src/lib/notifier.ts:145
+#: extension/src/lib/notifier.ts:142
 #, javascript-format
 msgid "In %d minute"
 msgid_plural "In %d minutes"
 msgstr[0] "%d minit lagi"
 
-#: extension/src/lib/notifier.ts:164
+#: extension/src/lib/notifier.ts:161
 msgid "Choose your zone in the Waktu Solat settings."
 msgstr "Pilih zon anda dalam tetapan Waktu Solat."
+
+#: extension/src/lib/notifier.ts:178 extension/src/prefs/generalPage.ts:237
+msgid "Stop"
+msgstr "Henti"
 
 #: extension/src/lib/scheduler.ts:208
 msgid "Could not load prayer times; retrying"
@@ -251,56 +255,69 @@ msgid "Play a Sound"
 msgstr "Mainkan Bunyi"
 
 #: extension/src/prefs/generalPage.ts:94
-msgid "At the five daily prayers, not with reminders"
-msgstr "Pada lima waktu solat fardu, bukan bersama peringatan"
-
-#: extension/src/prefs/generalPage.ts:102
-msgid "Sound"
-msgstr "Bunyi"
+msgid "At the five daily prayers and Imsak in Ramadan; not with reminders"
+msgstr ""
+"Pada lima waktu solat fardu dan Imsak pada bulan Ramadan; bukan bersama "
+"peringatan"
 
 #: extension/src/prefs/generalPage.ts:103
-msgid "Choose…"
-msgstr "Pilih…"
+msgid "Imsak in Ramadan"
+msgstr "Imsak pada bulan Ramadan"
 
-#: extension/src/prefs/generalPage.ts:108
-msgid "Use the System Alarm Sound"
-msgstr "Guna Bunyi Penggera Sistem"
-
-#: extension/src/prefs/generalPage.ts:117
+#: extension/src/prefs/generalPage.ts:116
 msgid "Data"
 msgstr "Data"
 
-#: extension/src/prefs/generalPage.ts:118
+#: extension/src/prefs/generalPage.ts:117
 msgid "Not affiliated with or endorsed by JAKIM or DOSM."
 msgstr "Tidak bergabung dengan atau disokong oleh JAKIM atau DOSM."
 
-#: extension/src/prefs/generalPage.ts:124
+#: extension/src/prefs/generalPage.ts:123
 msgid "Prayer times"
 msgstr "Waktu solat"
 
-#: extension/src/prefs/generalPage.ts:131
+#: extension/src/prefs/generalPage.ts:130
 msgid "Zone boundaries"
 msgstr "Sempadan zon"
 
-#: extension/src/prefs/generalPage.ts:137
+#: extension/src/prefs/generalPage.ts:136
 msgid "Data Source"
 msgstr "Sumber Data"
 
-#: extension/src/prefs/generalPage.ts:140
+#: extension/src/prefs/generalPage.ts:139
 msgid "Data URL"
 msgstr "URL Data"
 
-#: extension/src/prefs/generalPage.ts:160
+#: extension/src/prefs/generalPage.ts:158
+#: extension/src/prefs/generalPage.ts:247
+msgid "Play"
+msgstr "Main"
+
+#: extension/src/prefs/generalPage.ts:164
+msgid "Choose…"
+msgstr "Pilih…"
+
+#: extension/src/prefs/generalPage.ts:169
+msgid "Use the System Alarm Sound"
+msgstr "Guna Bunyi Penggera Sistem"
+
+#: extension/src/prefs/generalPage.ts:178
 msgid "System alarm sound"
 msgstr "Bunyi penggera sistem"
 
-#: extension/src/prefs/generalPage.ts:166
+#: extension/src/prefs/generalPage.ts:191
 msgid "Choose a Sound"
 msgstr "Pilih Bunyi"
 
-#: extension/src/prefs/generalPage.ts:167
+#: extension/src/prefs/generalPage.ts:192
 msgid "Audio"
 msgstr "Audio"
+
+#. Translators: %s is a file name
+#: extension/src/prefs/generalPage.ts:231
+#, javascript-format
+msgid "Cannot play %s"
+msgstr "Tidak dapat memainkan %s"
 
 #. Translators: time of the last detection, see https://docs.gtk.org/glib/method.DateTime.format.html
 #: extension/src/prefs/zonePage.ts:29

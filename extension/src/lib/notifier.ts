@@ -11,13 +11,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import type {Logger} from '../common/cache.ts';
-import {dueNotifications} from '../shared/prayer.ts';
+import {dueNotifications, hasSound, soundFileKey} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {formatClock, noTimesThisYear, prayerName} from './labels.ts';
-
-/** The five daily prayers, the only ones called with the azan. */
-const AZAN_PRAYERS: readonly Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** Shell holds banners back while a window is fullscreen; a sound that late is skipped. */
 const MAX_DELAY_MS = 60 * 1000;
@@ -26,8 +23,8 @@ const MAX_DELAY_MS = 60 * 1000;
  * The prayer-time sound. Shell plays a notification's sound only when it shows the banner (not in
  * Do Not Disturb). A chosen file plays through GStreamer, which reads MP3 as well as WAV and Ogg,
  * or through Shell's own player (WAV and Ogg only) where GStreamer is missing; a file that cannot
- * play falls back to the alarm. It stops when the notification is dismissed: a file can be a
- * whole azan.
+ * play falls back to the alarm. It stops when the notification is dismissed or its Stop button
+ * pressed: a file can be a whole azan.
  */
 class PrayerSound extends MessageTray.Sound {
     static {
@@ -145,7 +142,7 @@ export class Notifier {
                 const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
                 body = `${inMinutes.format(minutesBefore)} · ${body}`;
             }
-            const sound = minutesBefore === 0 ? this._prayerSound(prayer) : null;
+            const sound = minutesBefore === 0 ? this._prayerSound(prayer, day) : null;
             this._show(`${prayerName(prayer, day.date)} ${formatClock(day[prayer])}`, body, sound);
         }
     }
@@ -166,10 +163,9 @@ export class Notifier {
         notification.connect('activated', () => this._openPreferences());
     }
 
-    _prayerSound(prayer: Prayer): PrayerSound | null {
-        if (!AZAN_PRAYERS.includes(prayer) || !this._settings.get_boolean('notify-sound'))
-            return null;
-        const path = this._settings.get_string('notify-sound-file');
+    _prayerSound(prayer: Prayer, day: PrayerDay): PrayerSound | null {
+        if (!hasSound(prayer, day) || !this._settings.get_boolean('notify-sound')) return null;
+        const path = this._settings.get_string(soundFileKey(prayer));
         return new PrayerSound(path ? Gio.File.new_for_path(path) : null, this._logger);
     }
 
@@ -179,6 +175,7 @@ export class Notifier {
         if (sound) {
             this._sound = sound;
             notification.connect('destroy', () => sound.stop());
+            notification.addAction(_('Stop'), () => sound.stop());
         }
         source.addNotification(notification);
         return notification;

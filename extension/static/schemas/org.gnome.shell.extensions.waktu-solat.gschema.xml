@@ -58,12 +58,37 @@
     </key>
     <key name="notify-sound" type="b">
       <default>false</default>
-      <summary>Play a sound with the notification at the five daily prayers</summary>
-      <description>At Fajr, Dhuhr, Asr, Maghrib and Isha; never at Imsak, Sunrise or Dhuha, nor with reminders.</description>
+      <summary>Play a sound with the notification at the five daily prayers and Imsak in Ramadan</summary>
+      <description>At Fajr, Dhuhr, Asr, Maghrib and Isha, and at Imsak during Ramadan; never at Sunrise or Dhuha, nor with reminders.</description>
     </key>
-    <key name="notify-sound-file" type="s">
+    <key name="notify-sound-file-imsak" type="s">
       <default>''</default>
-      <summary>Sound file to play at prayer times</summary>
+      <summary>Sound file to play at Imsak in Ramadan</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm.</description>
+    </key>
+    <key name="notify-sound-file-fajr" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Fajr</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm.</description>
+    </key>
+    <key name="notify-sound-file-dhuhr" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Dhuhr</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm. Also played at the Friday prayer.</description>
+    </key>
+    <key name="notify-sound-file-asr" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Asr</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm.</description>
+    </key>
+    <key name="notify-sound-file-maghrib" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Maghrib</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm.</description>
+    </key>
+    <key name="notify-sound-file-isha" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Isha</summary>
       <description>Path of an audio file; empty for the sound theme's alarm.</description>
     </key>
     <key name="show-imsak" type="b">
