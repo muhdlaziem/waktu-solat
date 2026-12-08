@@ -14,11 +14,11 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
-import type {DetectFailure} from '../shared/prayer.ts';
+import {DETECT_TIMEOUT_SECONDS, isDetectPending, type DetectFailure} from '../shared/prayer.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
-/** The extension's 15 s detection window, plus time to load the zone polygons. */
-const DETECT_ANSWER_SECONDS = 30;
+/** The extension's detection window, plus 15 s to load the zone polygons. */
+const DETECT_ANSWER_SECONDS = DETECT_TIMEOUT_SECONDS + 15;
 
 /** In the desktop's clock format (Settings → Date & Time), like the top-bar clock. */
 function formatTime(unixTime: number): string {
@@ -141,7 +141,7 @@ export class ZonePage extends Adw.PreferencesPage {
     _showLastDetected(): void {
         const time = this._settings.get_int64('last-detected');
         const requested = this._settings.get_int64('detect-requested');
-        const unanswered = requested > Math.abs(time);
+        const unanswered = isDetectPending(requested, time);
         const waited = unixNow() - requested;
         const detecting = unanswered && waited >= 0 && waited < DETECT_ANSWER_SECONDS;
         this._detectSpinner.visible = detecting;

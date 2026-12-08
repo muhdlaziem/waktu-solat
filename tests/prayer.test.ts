@@ -7,6 +7,7 @@ import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
+    isDetectPending,
     isFriday,
     isRamadan,
     menuDay,
@@ -151,4 +152,13 @@ test('menuDay keeps today and its Hijri date when tomorrow is not loaded', () =>
     assert.equal(listed?.isTomorrow, false);
     assert.equal(listed?.hijri, listed?.day.hijri);
     assert.equal(menuDay([], now, null), null);
+});
+
+test('isDetectPending until last-detected is as new as the request, success or failure', () => {
+    assert.equal(isDetectPending(0, 0), false);
+    assert.equal(isDetectPending(100, 0), true);
+    assert.equal(isDetectPending(100, 99), true);
+    assert.equal(isDetectPending(100, -99), true);
+    assert.equal(isDetectPending(100, 100), false);
+    assert.equal(isDetectPending(100, -101), false);
 });
