@@ -11,13 +11,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import type {Logger} from '../common/cache.ts';
-import {dueNotifications} from '../shared/prayer.ts';
+import {AZAN_PRAYERS, dueNotifications} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {formatClock, noTimesThisYear, prayerName} from './labels.ts';
-
-/** The five daily prayers, the only ones called with the azan. */
-const AZAN_PRAYERS: readonly Prayer[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** Shell holds banners back while a window is fullscreen; a sound that late is skipped. */
 const MAX_DELAY_MS = 60 * 1000;
@@ -169,7 +166,7 @@ export class Notifier {
     _prayerSound(prayer: Prayer): PrayerSound | null {
         if (!AZAN_PRAYERS.includes(prayer) || !this._settings.get_boolean('notify-sound'))
             return null;
-        const path = this._settings.get_string('notify-sound-file');
+        const path = this._settings.get_string(`notify-sound-file-${prayer}`);
         return new PrayerSound(path ? Gio.File.new_for_path(path) : null, this._logger);
     }
 

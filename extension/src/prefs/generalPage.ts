@@ -10,8 +10,9 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {PANEL_FORMATS, PANEL_POSITIONS} from '../shared/prayer.ts';
+import {AZAN_PRAYERS, PANEL_FORMATS, PANEL_POSITIONS} from '../shared/prayer.ts';
 import type {PanelFormat, PanelPosition} from '../shared/prayer.ts';
+import type {Prayer} from '../shared/schema.ts';
 
 export class GeneralPage extends Adw.PreferencesPage {
     static {
@@ -19,9 +20,7 @@ export class GeneralPage extends Adw.PreferencesPage {
     }
 
     _settings: Gio.Settings;
-    _settingsHandlerId: number;
-    _soundFileRow: Adw.ActionRow;
-    _resetSoundButton: Gtk.Button;
+    _settingsHandlerIds: number[] = [];
 
     constructor(settings: Gio.Settings) {
         super({title: _('General'), icon_name: 'preferences-system-symbolic'});
@@ -99,19 +98,17 @@ export class GeneralPage extends Adw.PreferencesPage {
         settings.bind('notify', soundRow, 'sensitive', Gio.SettingsBindFlags.GET);
         notifyGroup.add(soundRow);
 
-        this._soundFileRow = new Adw.ActionRow({title: _('Sound'), use_markup: false});
-        const chooseButton = new Gtk.Button({label: _('Choose…'), valign: Gtk.Align.CENTER});
-        chooseButton.connect('clicked', () => this._chooseSoundFile());
-        this._soundFileRow.add_suffix(chooseButton);
-        this._resetSoundButton = new Gtk.Button({
-            icon_name: 'edit-undo-symbolic',
-            tooltip_text: _('Use the System Alarm Sound'),
-            valign: Gtk.Align.CENTER,
-            css_classes: ['flat'],
-        });
-        this._resetSoundButton.connect('clicked', () => settings.reset('notify-sound-file'));
-        this._soundFileRow.add_suffix(this._resetSoundButton);
-        soundRow.add_row(this._soundFileRow);
+        const prayerNames: Partial<Record<Prayer, string>> = {
+            fajr: _('Fajr'),
+            dhuhr: _('Dhuhr'),
+            asr: _('Asr'),
+            maghrib: _('Maghrib'),
+            isha: _('Isha'),
+        };
+        for (const prayer of AZAN_PRAYERS) {
+            const key = `notify-sound-file-${prayer}`;
+            soundRow.add_row(this._soundFileRow(key, prayerNames[prayer]));
+        }
 
         const dataGroup = new Adw.PreferencesGroup({
             title: _('Data'),
@@ -144,35 +141,55 @@ export class GeneralPage extends Adw.PreferencesPage {
         urlRow.connect('apply', () => settings.set_string('data-base-url', urlRow.text));
         sourceRow.add_row(urlRow);
         dataGroup.add(sourceRow);
-
-        this._settingsHandlerId = settings.connect('changed::notify-sound-file', () =>
-            this._showSoundFile()
-        );
-        this._showSoundFile();
     }
 
     destroy(): void {
-        this._settings.disconnect(this._settingsHandlerId);
+        for (const id of this._settingsHandlerIds) this._settings.disconnect(id);
     }
 
-    _showSoundFile(): void {
-        const path = this._settings.get_string('notify-sound-file');
-        this._soundFileRow.subtitle = path ? GLib.path_get_basename(path) : _('System alarm sound');
-        this._resetSoundButton.visible = path !== '';
+    /** A row showing the file of the sound setting `key`, with buttons to choose and reset it. */
+    _soundFileRow(key: string, title: string | undefined): Adw.ActionRow {
+        const row = new Adw.ActionRow({title, use_markup: false});
+        const chooseButton = new Gtk.Button({label: _('Choose…'), valign: Gtk.Align.CENTER});
+        chooseButton.connect('clicked', () => this._chooseSoundFile(key));
+        row.add_suffix(chooseButton);
+        const resetButton = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: _('Use the System Alarm Sound'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        resetButton.connect('clicked', () => this._settings.reset(key));
+        row.add_suffix(resetButton);
+
+        const showFile = () => {
+            const path = this._settings.get_string(key);
+            row.subtitle = path ? GLib.path_get_basename(path) : _('System alarm sound');
+            resetButton.visible = path !== '';
+        };
+        this._settingsHandlerIds.push(this._settings.connect(`changed::${key}`, showFile));
+        showFile();
+        return row;
     }
 
-    _chooseSoundFile(): void {
+    _chooseSoundFile(key: string): void {
         const dialog = new Gtk.FileDialog({
             title: _('Choose a Sound'),
             default_filter: new Gtk.FileFilter({name: _('Audio'), mime_types: ['audio/*']}),
         });
-        const path = this._settings.get_string('notify-sound-file');
+        const path = this._settings.get_string(key);
+        const soundPaths = AZAN_PRAYERS.map(prayer =>
+            this._settings.get_string(`notify-sound-file-${prayer}`)
+        );
+        // Choosing a file for each prayer from one folder starts in that folder.
+        const otherPath = soundPaths.find(file => file !== '');
         if (path) dialog.initial_file = Gio.File.new_for_path(path);
+        else if (otherPath) dialog.initial_folder = Gio.File.new_for_path(otherPath).get_parent();
         else dialog.initial_folder = Gio.File.new_for_path('/usr/share/sounds');
         dialog.open(this.get_root() as Gtk.Window, null, (_dialog, result) => {
             try {
                 const chosen = dialog.open_finish(result).get_path();
-                if (chosen) this._settings.set_string('notify-sound-file', chosen);
+                if (chosen) this._settings.set_string(key, chosen);
             } catch (error) {
                 const dismissed =
                     error instanceof GLib.Error &&
