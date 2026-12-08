@@ -33,13 +33,16 @@ export function formatClock(time: string): string {
     return formatTime(GLib.DateTime.new_utc(2000, 1, 1, hour, minute, 0), {timeOnly: true}).trim();
 }
 
-/** Time left as `1h 23m`, or `23m` under an hour; `1:23` would read as a clock time. */
+/** Time left as `1h 23m`, `1h` on the hour, or `23m` under an hour; `1:23` would read as a clock time. */
 export function formatCountdown(minutes: number): string {
     const hours = Math.floor(minutes / 60);
-    /* Translators: time left in hours and minutes, e.g. "1h 23m" */
-    if (hours > 0) return _('%dh %dm').format(hours, minutes % 60);
+    const rest = minutes % 60;
     /* Translators: time left in minutes, e.g. "23m" */
-    return _('%dm').format(minutes);
+    if (hours === 0) return _('%dm').format(minutes);
+    /* Translators: time left in whole hours, e.g. "2h" */
+    if (rest === 0) return _('%dh').format(hours);
+    /* Translators: time left in hours and minutes, e.g. "1h 23m" */
+    return _('%dh %dm').format(hours, rest);
 }
 
 /** `Qibla 292° 31′`: JAKIM's arc-seconds are more precision than anyone uses. */

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-07 21:37+0800\n"
+"POT-Creation-Date: 2026-12-08 09:56+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -74,78 +74,84 @@ msgstr "Maghrib"
 msgid "Isha"
 msgstr "Isyak"
 
-#. Translators: time left in hours and minutes, e.g. "1h 23m"
-#: extension/src/lib/labels.ts:40
-#, javascript-format
-msgid "%dh %dm"
-msgstr "%dj %dm"
-
 #. Translators: time left in minutes, e.g. "23m"
-#: extension/src/lib/labels.ts:42
+#: extension/src/lib/labels.ts:41
 #, javascript-format
 msgid "%dm"
 msgstr "%dm"
 
-#: extension/src/lib/labels.ts:47
+#. Translators: time left in whole hours, e.g. "2h"
+#: extension/src/lib/labels.ts:43
+#, javascript-format
+msgid "%dh"
+msgstr "%dj"
+
+#. Translators: time left in hours and minutes, e.g. "1h 23m"
+#: extension/src/lib/labels.ts:45
+#, javascript-format
+msgid "%dh %dm"
+msgstr "%dj %dm"
+
+#: extension/src/lib/labels.ts:50
 #, javascript-format
 msgid "Qibla %s"
 msgstr "Kiblat %s"
 
-#: extension/src/lib/labels.ts:52
+#: extension/src/lib/labels.ts:55
 #, javascript-format
 msgid "Zone %s"
 msgstr "Zon %s"
 
-#: extension/src/lib/labels.ts:56
+#: extension/src/lib/labels.ts:59
 #, javascript-format
 msgid "No %d prayer times for zone %s yet"
 msgstr "Waktu solat %d bagi zon %s belum ada"
 
-#: extension/src/lib/labels.ts:63
+#: extension/src/lib/labels.ts:66
 msgid "Muharram"
 msgstr "Muharam"
 
-#: extension/src/lib/labels.ts:64
+#: extension/src/lib/labels.ts:67
 msgid "Safar"
 msgstr "Safar"
 
-#: extension/src/lib/labels.ts:65
+#: extension/src/lib/labels.ts:68
 msgid "Rabi al-Awwal"
 msgstr "Rabiulawal"
 
-#: extension/src/lib/labels.ts:66
+#: extension/src/lib/labels.ts:69
 msgid "Rabi al-Thani"
 msgstr "Rabiulakhir"
 
-#: extension/src/lib/labels.ts:67
+#: extension/src/lib/labels.ts:70
 msgid "Jumada al-Ula"
 msgstr "Jamadilawal"
 
-#: extension/src/lib/labels.ts:68
+#: extension/src/lib/labels.ts:71
 msgid "Jumada al-Akhirah"
 msgstr "Jamadilakhir"
 
-#: extension/src/lib/labels.ts:69
+#: extension/src/lib/labels.ts:72
 msgid "Rajab"
 msgstr "Rejab"
 
-#: extension/src/lib/labels.ts:70
+#: extension/src/lib/labels.ts:73
 msgid "Shaban"
 msgstr "Syaaban"
 
-#: extension/src/lib/labels.ts:71
+#: extension/src/lib/labels.ts:74
 msgid "Ramadan"
 msgstr "Ramadan"
 
-#: extension/src/lib/labels.ts:72
+#: extension/src/lib/labels.ts:75
 msgid "Shawwal"
 msgstr "Syawal"
 
-#: extension/src/lib/labels.ts:73
+#: extension/src/lib/labels.ts:76
 msgid "Dhu al-Qadah"
 msgstr "Zulkaedah"
 
-#: extension/src/lib/labels.ts:74
+#: extension/src/lib/labels.ts:77
 msgid "Dhu al-Hijjah"
 msgstr "Zulhijah"
 
