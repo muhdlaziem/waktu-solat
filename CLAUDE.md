@@ -255,7 +255,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 
 ### Scheduler
 
-- Countdown has minute precision (`1h 23m`, or `23m` under an hour). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
+- Countdown has minute precision (`1h 23m`, `1h` on the hour, or `23m` under an hour). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
 - Build times as `GLib.DateTime` in Malaysia time, not system TZ: `common/clock.ts` uses a fixed UTC+8 offset (Malaysia has had no DST since 1982).
 - Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
