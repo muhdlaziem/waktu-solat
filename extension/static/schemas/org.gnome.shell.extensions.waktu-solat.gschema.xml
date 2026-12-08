@@ -58,8 +58,13 @@
     </key>
     <key name="notify-sound" type="b">
       <default>false</default>
-      <summary>Play a sound with the notification at the five daily prayers</summary>
-      <description>At Fajr, Dhuhr, Asr, Maghrib and Isha; never at Imsak, Sunrise or Dhuha, nor with reminders.</description>
+      <summary>Play a sound with the notification at the five daily prayers and Imsak in Ramadan</summary>
+      <description>At Fajr, Dhuhr, Asr, Maghrib and Isha, and at Imsak during Ramadan; never at Sunrise or Dhuha, nor with reminders.</description>
+    </key>
+    <key name="notify-sound-file-imsak" type="s">
+      <default>''</default>
+      <summary>Sound file to play at Imsak in Ramadan</summary>
+      <description>Path of an audio file; empty for the sound theme's alarm.</description>
     </key>
     <key name="notify-sound-file-fajr" type="s">
       <default>''</default>

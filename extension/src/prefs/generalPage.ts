@@ -10,7 +10,7 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {AZAN_PRAYERS, PANEL_FORMATS, PANEL_POSITIONS} from '../shared/prayer.ts';
+import {PANEL_FORMATS, PANEL_POSITIONS, SOUND_PRAYERS} from '../shared/prayer.ts';
 import type {PanelFormat, PanelPosition} from '../shared/prayer.ts';
 import type {Prayer} from '../shared/schema.ts';
 
@@ -90,7 +90,7 @@ export class GeneralPage extends Adw.PreferencesPage {
 
         const soundRow = new Adw.ExpanderRow({
             title: _('Play a Sound'),
-            subtitle: _('At the five daily prayers, not with reminders'),
+            subtitle: _('At the five daily prayers and Imsak in Ramadan; not with reminders'),
             show_enable_switch: true,
             expanded: true,
         });
@@ -99,13 +99,14 @@ export class GeneralPage extends Adw.PreferencesPage {
         notifyGroup.add(soundRow);
 
         const prayerNames: Partial<Record<Prayer, string>> = {
+            imsak: _('Imsak in Ramadan'),
             fajr: _('Fajr'),
             dhuhr: _('Dhuhr'),
             asr: _('Asr'),
             maghrib: _('Maghrib'),
             isha: _('Isha'),
         };
-        for (const prayer of AZAN_PRAYERS) {
+        for (const prayer of SOUND_PRAYERS) {
             const key = `notify-sound-file-${prayer}`;
             soundRow.add_row(this._soundFileRow(key, prayerNames[prayer]));
         }
@@ -178,7 +179,7 @@ export class GeneralPage extends Adw.PreferencesPage {
             default_filter: new Gtk.FileFilter({name: _('Audio'), mime_types: ['audio/*']}),
         });
         const path = this._settings.get_string(key);
-        const soundPaths = AZAN_PRAYERS.map(prayer =>
+        const soundPaths = SOUND_PRAYERS.map(prayer =>
             this._settings.get_string(`notify-sound-file-${prayer}`)
         );
         // Choosing a file for each prayer from one folder starts in that folder.

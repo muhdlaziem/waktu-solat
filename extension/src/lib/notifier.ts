@@ -11,7 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import type {Logger} from '../common/cache.ts';
-import {AZAN_PRAYERS, dueNotifications} from '../shared/prayer.ts';
+import {dueNotifications, hasSound} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
 import type {Prayer, PrayerDay} from '../shared/schema.ts';
 import {formatClock, noTimesThisYear, prayerName} from './labels.ts';
@@ -142,7 +142,7 @@ export class Notifier {
                 const inMinutes = ngettext('In %d minute', 'In %d minutes', minutesBefore);
                 body = `${inMinutes.format(minutesBefore)} · ${body}`;
             }
-            const sound = minutesBefore === 0 ? this._prayerSound(prayer) : null;
+            const sound = minutesBefore === 0 ? this._prayerSound(prayer, day) : null;
             this._show(`${prayerName(prayer, day.date)} ${formatClock(day[prayer])}`, body, sound);
         }
     }
@@ -163,9 +163,8 @@ export class Notifier {
         notification.connect('activated', () => this._openPreferences());
     }
 
-    _prayerSound(prayer: Prayer): PrayerSound | null {
-        if (!AZAN_PRAYERS.includes(prayer) || !this._settings.get_boolean('notify-sound'))
-            return null;
+    _prayerSound(prayer: Prayer, day: PrayerDay): PrayerSound | null {
+        if (!hasSound(prayer, day) || !this._settings.get_boolean('notify-sound')) return null;
         const path = this._settings.get_string(`notify-sound-file-${prayer}`);
         return new PrayerSound(path ? Gio.File.new_for_path(path) : null, this._logger);
     }

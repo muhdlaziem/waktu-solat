@@ -7,6 +7,7 @@ import {normalizeDays} from '../extension/src/shared/normalize.ts';
 import {
     addDays,
     dueNotifications,
+    hasSound,
     isDetectPending,
     isFriday,
     isRamadan,
@@ -112,6 +113,24 @@ test('imsak is shown during Ramadan, except where it equals fajr', () => {
 
     assert.equal(isRamadan('1447-09-30'), true);
     assert.equal(isRamadan('1447-10-01'), false);
+});
+
+test('the five daily prayers play a sound, and Imsak only in Ramadan', () => {
+    assert.deepEqual(
+        PRAYERS.filter(prayer => hasSound(prayer, firstDay2027)),
+        ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+    );
+    const ramadanDay = {...firstDay2027, hijri: '1448-09-01'};
+    assert.equal(hasSound('imsak', ramadanDay), true);
+    assert.equal(hasSound('syuruk', ramadanDay), false);
+    assert.equal(hasSound('dhuha', ramadanDay), false);
+
+    const perlisRamadanDay = {...ramadanDay, imsak: ramadanDay.fajr};
+    const due = dueNotifications(perlisRamadanDay, minutesOf('06:10'), withoutImsakDhuha, 0);
+    assert.deepEqual(
+        due.filter(({prayer}) => hasSound(prayer, perlisRamadanDay)),
+        [{prayer: 'fajr', minutesBefore: 0}]
+    );
 });
 
 test('isFriday', () => {
