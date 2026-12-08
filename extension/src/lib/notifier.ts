@@ -23,8 +23,8 @@ const MAX_DELAY_MS = 60 * 1000;
  * The prayer-time sound. Shell plays a notification's sound only when it shows the banner (not in
  * Do Not Disturb). A chosen file plays through GStreamer, which reads MP3 as well as WAV and Ogg,
  * or through Shell's own player (WAV and Ogg only) where GStreamer is missing; a file that cannot
- * play falls back to the alarm. It stops when the notification is dismissed: a file can be a
- * whole azan.
+ * play falls back to the alarm. It stops when the notification is dismissed or its Stop button
+ * pressed: a file can be a whole azan.
  */
 class PrayerSound extends MessageTray.Sound {
     static {
@@ -175,6 +175,7 @@ export class Notifier {
         if (sound) {
             this._sound = sound;
             notification.connect('destroy', () => sound.stop());
+            notification.addAction(_('Stop'), () => sound.stop());
         }
         source.addNotification(notification);
         return notification;
