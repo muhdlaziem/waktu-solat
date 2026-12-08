@@ -21,6 +21,7 @@ export class GeneralPage extends Adw.PreferencesPage {
 
     _settings: Gio.Settings;
     _settingsHandlerIds: number[] = [];
+    _preview: {media: Gtk.MediaFile; button: Gtk.Button} | null = null;
 
     constructor(settings: Gio.Settings) {
         super({title: _('General'), icon_name: 'preferences-system-symbolic'});
@@ -146,11 +147,20 @@ export class GeneralPage extends Adw.PreferencesPage {
 
     destroy(): void {
         for (const id of this._settingsHandlerIds) this._settings.disconnect(id);
+        this._stopPreview();
     }
 
-    /** A row showing the file of the sound setting `key`, with buttons to choose and reset it. */
+    /** A row with the file of the sound setting `key`, and buttons to play, choose and reset it. */
     _soundFileRow(key: string, title: string | undefined): Adw.ActionRow {
         const row = new Adw.ActionRow({title, use_markup: false});
+        const previewButton = new Gtk.Button({
+            icon_name: 'media-playback-start-symbolic',
+            tooltip_text: _('Play'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        previewButton.connect('clicked', () => this._togglePreview(key, previewButton));
+        row.add_suffix(previewButton);
         const chooseButton = new Gtk.Button({label: _('Choose…'), valign: Gtk.Align.CENTER});
         chooseButton.connect('clicked', () => this._chooseSoundFile(key));
         row.add_suffix(chooseButton);
@@ -167,6 +177,9 @@ export class GeneralPage extends Adw.PreferencesPage {
             const path = this._settings.get_string(key);
             row.subtitle = path ? GLib.path_get_basename(path) : _('System alarm sound');
             resetButton.visible = path !== '';
+            // The alarm comes from the sound theme, which only the Shell plays.
+            previewButton.visible = path !== '';
+            if (this._preview?.button === previewButton) this._stopPreview();
         };
         this._settingsHandlerIds.push(this._settings.connect(`changed::${key}`, showFile));
         showFile();
@@ -198,5 +211,39 @@ export class GeneralPage extends Adw.PreferencesPage {
                 if (!dismissed) throw error;
             }
         });
+    }
+
+    /** Plays the file of the sound setting `key`, or stops it if `button` started it. */
+    _togglePreview(key: string, button: Gtk.Button): void {
+        const wasPlaying = this._preview?.button === button;
+        this._stopPreview();
+        if (wasPlaying) return;
+
+        const file = Gio.File.new_for_path(this._settings.get_string(key));
+        const media = Gtk.MediaFile.new_for_file(file);
+        media.connect('notify::ended', () => {
+            if (this._preview?.media === media) this._stopPreview();
+        });
+        media.connect('notify::error', () => {
+            if (this._preview?.media !== media) return;
+            this._stopPreview();
+            /* Translators: %s is a file name */
+            const title = _('Cannot play %s').format(file.get_basename());
+            const window = this.get_root() as Adw.PreferencesWindow;
+            window.add_toast(new Adw.Toast({title, use_markup: false}));
+        });
+        media.play();
+        button.icon_name = 'media-playback-stop-symbolic';
+        button.tooltip_text = _('Stop');
+        this._preview = {media, button};
+    }
+
+    _stopPreview(): void {
+        if (!this._preview) return;
+        const {media, button} = this._preview;
+        this._preview = null;
+        media.clear();
+        button.icon_name = 'media-playback-start-symbolic';
+        button.tooltip_text = _('Play');
     }
 }
