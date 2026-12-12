@@ -152,7 +152,7 @@ test('isFriday', () => {
     assert.equal(isFriday('2027-01-01'), true);
 });
 
-test('menuDay lists today, dims passed prayers and turns the Hijri date at Maghrib', () => {
+test('menuDay turns the Hijri date at Maghrib and the Gregorian date at midnight', () => {
     const at = (date: string, time: string) => {
         const now = {date, minutes: minutesOf(time)};
         return menuDay(days2026, now, nextPrayer(days2026, now, withoutImsakDhuha));
@@ -162,19 +162,28 @@ test('menuDay lists today, dims passed prayers and turns the Hijri date at Maghr
     assert.equal(afternoon?.day.date, '2026-12-03');
     assert.equal(afternoon?.isTomorrow, false);
     assert.deepEqual(afternoon?.passed, ['imsak', 'fajr', 'syuruk', 'dhuha', 'dhuhr']);
+    assert.equal(afternoon?.date, '2026-12-03');
     assert.equal(afternoon?.hijri, '1448-06-23');
 
     const evening = at('2026-12-03', '19:30');
     assert.equal(evening?.day.date, '2026-12-03');
     assert.equal(evening?.passed.includes('maghrib'), true);
     assert.equal(evening?.passed.includes('isha'), false);
+    assert.equal(evening?.date, '2026-12-03');
     assert.equal(evening?.hijri, '1448-06-24');
 
     const night = at('2026-12-03', '21:00');
     assert.equal(night?.day.date, '2026-12-04');
     assert.equal(night?.isTomorrow, true);
     assert.deepEqual(night?.passed, []);
+    assert.equal(night?.date, '2026-12-03');
     assert.equal(night?.hijri, '1448-06-24');
+
+    const afterMidnight = at('2026-12-04', '00:30');
+    assert.equal(afterMidnight?.day.date, '2026-12-04');
+    assert.equal(afterMidnight?.isTomorrow, false);
+    assert.equal(afterMidnight?.date, '2026-12-04');
+    assert.equal(afterMidnight?.hijri, '1448-06-24');
 });
 
 test('menuDay keeps today and its Hijri date when tomorrow is not loaded', () => {
