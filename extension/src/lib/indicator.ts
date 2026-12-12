@@ -19,6 +19,8 @@ import {formatClock, formatCountdown, formatHijri, formatQibla, prayerName} from
 export interface IndicatorState {
     /** The zone code and its districts. */
     zone: string;
+    /** Today in Malaysia, shown even when there are no prayer times or the rows list tomorrow. */
+    date: string;
     listed: MenuDay | null;
     /** The listed day's prayers to show, in order. */
     prayers: Prayer[];
@@ -120,7 +122,7 @@ export class Indicator extends PanelMenu.Button {
 
         setText(this._zoneItem, state.zone);
         setText(this._tomorrowItem, listed?.isTomorrow ? _('Tomorrow') : null);
-        setText(this._dateItem, listed && formatDate(listed.date));
+        setText(this._dateItem, formatDate(state.date));
         setText(this._hijriItem, listed && formatHijri(listed.hijri));
         setText(this._statusItem, state.status);
         setText(this._bearingItem, state.bearing && formatQibla(state.bearing));

@@ -227,6 +227,7 @@ export class Scheduler {
         const listed = menuDay(days, myt, next);
         this._indicator.update({
             zone: this._zoneLabel(),
+            date: myt.date,
             listed,
             prayers: listed ? prayersOfDay(listed.day, shown) : [],
             next,

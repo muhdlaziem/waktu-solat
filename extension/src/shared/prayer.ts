@@ -154,8 +154,6 @@ export interface MenuDay {
     isTomorrow: boolean;
     /** The prayers of `day` whose time has come. */
     passed: Prayer[];
-    /** Today's Gregorian date, which turns at midnight even when `day` is tomorrow. */
-    date: string;
     /** The Hijri date, which turns at Maghrib: the Islamic day starts at sunset. */
     hijri: string;
 }
@@ -177,5 +175,5 @@ export function menuDay(
         : PRAYERS.filter(prayer => minutesOf(day[prayer]) <= now.minutes);
     const afterMaghrib = today !== undefined && now.minutes >= minutesOf(today.maghrib);
     const hijri = (afterMaghrib && tomorrow ? tomorrow : day).hijri;
-    return {day, isTomorrow, passed, date: now.date, hijri};
+    return {day, isTomorrow, passed, hijri};
 }

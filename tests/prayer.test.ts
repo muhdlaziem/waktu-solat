@@ -152,7 +152,7 @@ test('isFriday', () => {
     assert.equal(isFriday('2027-01-01'), true);
 });
 
-test('menuDay turns the Hijri date at Maghrib and the Gregorian date at midnight', () => {
+test('menuDay lists tomorrow after Isha and turns the Hijri date at Maghrib, not midnight', () => {
     const at = (date: string, time: string) => {
         const now = {date, minutes: minutesOf(time)};
         return menuDay(days2026, now, nextPrayer(days2026, now, withoutImsakDhuha));
@@ -174,13 +174,11 @@ test('menuDay turns the Hijri date at Maghrib and the Gregorian date at midnight
     assert.equal(night?.day.date, '2026-12-04');
     assert.equal(night?.isTomorrow, true);
     assert.deepEqual(night?.passed, []);
-    assert.equal(night?.date, '2026-12-03');
     assert.equal(night?.hijri, '1448-06-24');
 
     const afterMidnight = at('2026-12-04', '00:30');
     assert.equal(afterMidnight?.day.date, '2026-12-04');
     assert.equal(afterMidnight?.isTomorrow, false);
-    assert.equal(afterMidnight?.date, '2026-12-04');
     assert.equal(afterMidnight?.hijri, '1448-06-24');
 });
 
