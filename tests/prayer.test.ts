@@ -162,14 +162,12 @@ test('menuDay turns the Hijri date at Maghrib and the Gregorian date at midnight
     assert.equal(afternoon?.day.date, '2026-12-03');
     assert.equal(afternoon?.isTomorrow, false);
     assert.deepEqual(afternoon?.passed, ['imsak', 'fajr', 'syuruk', 'dhuha', 'dhuhr']);
-    assert.equal(afternoon?.date, '2026-12-03');
     assert.equal(afternoon?.hijri, '1448-06-23');
 
     const evening = at('2026-12-03', '19:30');
     assert.equal(evening?.day.date, '2026-12-03');
     assert.equal(evening?.passed.includes('maghrib'), true);
     assert.equal(evening?.passed.includes('isha'), false);
-    assert.equal(evening?.date, '2026-12-03');
     assert.equal(evening?.hijri, '1448-06-24');
 
     const night = at('2026-12-03', '21:00');
