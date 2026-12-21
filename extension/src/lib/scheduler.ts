@@ -33,6 +33,7 @@ export class Scheduler {
     _settings: Gio.Settings;
     /** GNOME's interface settings, for `clock-format` (Settings → Date & Time). */
     _desktopSettings: Gio.Settings;
+    _locationSettings: Gio.Settings;
     _source: DataSource;
     _zoneData: ZoneData;
     _indicator: Indicator;
@@ -66,11 +67,14 @@ export class Scheduler {
         this._detector = detector;
 
         const render = () => this._renderNow();
+        const refresh = () => this._refresh();
         this._settings.connectObject(
             'changed::zone',
-            () => this._refresh(),
+            refresh,
             'changed::data-base-url',
-            () => this._refresh(),
+            refresh,
+            'changed::auto-detect',
+            refresh,
             'changed::show-imsak',
             render,
             'changed::show-dhuha',
@@ -81,6 +85,9 @@ export class Scheduler {
         );
         this._desktopSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._desktopSettings.connectObject('changed::clock-format', render, this);
+        // A notice held back while following the location is due once it stops.
+        this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
+        this._locationSettings.connectObject('changed::enabled', refresh, this);
         LoginManager.getLoginManager().connectObject(
             'prepare-for-sleep',
             (_manager: unknown, aboutToSuspend: boolean) => {
@@ -97,6 +104,7 @@ export class Scheduler {
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._settings.disconnectObject(this);
         this._desktopSettings.disconnectObject(this);
+        this._locationSettings.disconnectObject(this);
         LoginManager.getLoginManager().disconnectObject(this);
         this._cancellable?.cancel();
     }
@@ -184,10 +192,11 @@ export class Scheduler {
         if (cancellable.is_cancelled()) return;
         this._zoneInfo = zoneInfo;
         if (zoneInfo) this._checkArea(year, zoneInfo);
-        // Next year the code may cover other districts, as Selangor's do in 2027.
-        const moves =
-            zoneInfo && nextInfo && areaChanged(zoneArea(year, zoneInfo), year + 1, nextInfo);
-        if (current && next && !moves) this._zoneYears = [current, next];
+        // Next year the code may cover other districts, as Selangor's do in 2027, so its times
+        // show early only when both years' lists confirm the area.
+        const sameArea =
+            zoneInfo && nextInfo && !areaChanged(zoneArea(year, zoneInfo), year + 1, nextInfo);
+        if (current && next && sameArea) this._zoneYears = [current, next];
         this._renderNow();
     }
 
