@@ -6,8 +6,9 @@
 import {parseArgs} from 'node:util';
 
 import {buildZoneYear, normalizeDays} from '../extension/src/shared/normalize.ts';
-import type {Meta, Prayer, PrayerDay, ZoneInfo, ZoneYear} from '../extension/src/shared/schema.ts';
-import {fetchMonth, fetchYear, fetchZoneList, splitDescription} from './esolat.ts';
+import type {Meta, Prayer, PrayerDay, ZoneInfo} from '../extension/src/shared/schema.ts';
+import type {YearOverrides} from './build-zones.ts';
+import {fetchMonth, fetchYear, fetchZoneList, splitDescription, zonesOfYear} from './esolat.ts';
 import type {EsolatZone} from './esolat.ts';
 import {
     CORRECTIONS_FILE,
@@ -16,6 +17,7 @@ import {
     readJson,
     SITE_V1_DIR,
     writeJson,
+    ZONES_DATA_DIR,
 } from './files.ts';
 
 export const ATTRIBUTION = [
@@ -57,24 +59,6 @@ function toZoneInfo(zone: EsolatZone): ZoneInfo {
     };
 }
 
-async function fetchZone(
-    zone: string,
-    years: number[],
-    corrections: Correction[]
-): Promise<ZoneYear[]> {
-    const found: {year: number; days: PrayerDay[]}[] = [];
-    for (const year of years) {
-        const days = normalizeDays(await fetchYear(zone, year));
-        if (!days) continue;
-        applyCorrections(zone, days, corrections);
-        found.push({year, days});
-    }
-    if (found.length === 0) return [];
-
-    const {bearing} = await fetchMonth(zone);
-    return found.map(({year, days}) => buildZoneYear(zone, year, days, bearing));
-}
-
 async function main(): Promise<void> {
     const {values} = parseArgs({options: {zone: {type: 'string'}, year: {type: 'string'}}});
     const thisYear = currentMytYear();
@@ -88,31 +72,45 @@ async function main(): Promise<void> {
 
     const esolatZones = await fetchZoneList();
     await writeJson(LIVE_ZONE_LIST_FILE, esolatZones, true);
-    const targets = values.zone
-        ? esolatZones.filter(zone => zone.code === values.zone)
-        : esolatZones;
-    if (targets.length === 0) throw new Error(`e-solat does not list zone ${values.zone}`);
+    const overrides = await readJson<Record<string, YearOverrides>>(
+        `${ZONES_DATA_DIR}/overrides.json`
+    );
+    const targets = years.map(year => ({
+        year,
+        zones: zonesOfYear(esolatZones, overrides[year]?.zones).filter(
+            zone => !values.zone || zone.code === values.zone
+        ),
+    }));
+    if (targets.every(({zones}) => zones.length === 0))
+        throw new Error(`No zone ${values.zone} in ${years.join(' or ')}`);
 
-    const zonesByYear = new Map<number, ZoneInfo[]>(years.map(year => [year, []]));
+    const bearings = new Map<string, string | undefined>();
+    const publishedYears: number[] = [];
     const failures: string[] = [];
-    for (const zone of targets) {
-        try {
-            const zoneYears = await fetchZone(zone.code, years, corrections);
-            for (const zoneYear of zoneYears) {
-                await writeJson(`${SITE_V1_DIR}/${zoneYear.year}/${zone.code}.json`, zoneYear);
-                zonesByYear.get(zoneYear.year)?.push(toZoneInfo(zone));
+    for (const {year, zones} of targets) {
+        const published: ZoneInfo[] = [];
+        for (const zone of zones) {
+            const {code} = zone;
+            try {
+                const days = normalizeDays(await fetchYear(code, year));
+                console.log(`${year}/${code}: ${days ? `${days.length} days` : 'no data'}`);
+                if (!days) continue;
+                applyCorrections(code, days, corrections);
+                if (!bearings.has(code)) bearings.set(code, (await fetchMonth(code)).bearing);
+                const zoneYear = buildZoneYear(code, year, days, bearings.get(code));
+                await writeJson(`${SITE_V1_DIR}/${year}/${code}.json`, zoneYear);
+                published.push(toZoneInfo(zone));
+            } catch (error) {
+                failures.push(`${year}/${code}: ${error instanceof Error ? error.message : error}`);
+                console.error(`${year}/${code} FAILED`);
             }
-            const summary = zoneYears.map(({year, days}) => `${year}: ${days.length} days`);
-            console.log(`${zone.code} ${summary.join(', ') || 'no data'}`);
-        } catch (error) {
-            failures.push(`${zone.code}: ${error instanceof Error ? error.message : error}`);
-            console.error(`${zone.code} FAILED`);
         }
+        if (published.length === 0) continue;
+        await writeJson(`${SITE_V1_DIR}/${year}/zones.json`, published);
+        publishedYears.push(year);
     }
+    if (publishedYears.length === 0) failures.push('No zone has data');
 
-    const publishedYears = years.filter(year => (zonesByYear.get(year) ?? []).length > 0);
-    for (const year of publishedYears)
-        await writeJson(`${SITE_V1_DIR}/${year}/zones.json`, zonesByYear.get(year));
     const meta: Meta = {
         generatedAt: new Date().toISOString(),
         years: publishedYears,
