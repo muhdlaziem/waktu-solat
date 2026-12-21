@@ -148,7 +148,7 @@ Gotchas:
 - No zone file of this year or next shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`. Past years may go: from 1 January the build no longer fetches last year.
 - Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json` (or is a zone e-solat lists with no data for that year yet, which fails separately for the current year), every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
 - Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
-- Each day in `pipeline/zones/reference-days.json` equals the zone's published times. It catches e-solat giving a code it has not announced to another area, which the drift check cannot see.
+- Each day in `pipeline/zones/reference-days.json` equals the zone's published times, and its zone has data that year. It catches e-solat giving a code it has not announced to another area, which the drift check cannot see.
 - Regression points in `pipeline/zones/checkpoints.json` resolve to the expected zone on the built GeoJSON (the Definition of done points, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06 and one point per split or special zone).
 
 ### Workflow
