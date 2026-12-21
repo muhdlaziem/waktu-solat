@@ -159,9 +159,9 @@ export class Notifier {
         this._askForZone(noTimesThisYear(zone, year));
     }
 
-    notifyAreaChanged(zone: string, info: ZoneInfo): void {
+    notifyAreaChanged(info: ZoneInfo): void {
         /* Translators: a zone code and its districts, e.g. "Zone SGR01 now covers Hulu Selangor" */
-        this._askForZone(_('Zone %s now covers %s').format(zone, info.districts.join(', ')));
+        this._askForZone(_('Zone %s now covers %s').format(info.code, info.districts.join(', ')));
     }
 
     _askForZone(title: string): void {

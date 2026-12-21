@@ -62,6 +62,7 @@ extension/
       esolatApi.ts     # e-solat endpoint, query and year range (pipeline + direct client)
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
+      area.ts          # notices a zone code that covers other districts in a new year
       prayer.ts        # next-prayer computation from a day list + "now"
       retry.ts         # retry backoff (1, 5, 15, then 60 minutes) for data and location
   static/              # copied as-is into dist/
@@ -225,7 +226,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - GeoIP never decides the zone. A fix GeoClue labels GeoIP in its `Description` (`GeoIP…` from its IP source, `ipf fallback (from WiFi data)` when the Wi-Fi service answered by IP), or any fix coarser than 10 km, is too imprecise whatever zones it spans. GeoIP's accuracy is the service's guess, and an address can locate to another state: a ±25 km circle fits inside one zone around Kota Bharu, Miri, Bintulu, Kota Kinabalu, Sandakan and Tawau. The labels are readable text, not API (geoclue 2.8.2 `src/gclue-mozilla.c`, `src/gclue-ip.c`); if they change, the 10 km limit still catches GeoIP.
 - Use the fix's accuracy (`zoneForFix`): while the current zone has an edge within it, keep the current zone, so a fix near a boundary never flips it; otherwise take the zone at the fix's centre. With GeoIP excluded every fix is within 10 km, about 22 s of solar time east–west, and each zone's times apply up to its edges, so either zone suits a place that close to their boundary. Not a failure.
 - Zone retired (saved zone missing from the needed year's `zones.json`): while following the location (see GeoClue below), the current location is checked against that year's zones; otherwise (manual, or Location Services off) one notification opens prefs.
-- Zone's area changed (same code, other districts than in `zone-area`): the same, except that its times stay on show: following, the next detection sets the zone; otherwise one notification opens prefs.
+- Zone's area changed (same code, other districts than `zone-area` has from an earlier year): its times stay on show. Following, the next detection sets the zone; otherwise one notification opens prefs. Rewording within a year is ignored.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
 - Prefs zone dropdown built from `zones.json` (cached → bundled).
 
@@ -247,7 +248,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
   - `detected-unpublished` (b: the last detection found a place whose zone code is not published yet, e.g. Selangor 2027; prefs says so instead of the time)
   - `detect-failure` (s: why the last detection failed, read while `last-detected` is negative: `no-location` | `approximate` (only GeoIP; on a system without a Wi-Fi service this is every detection, so prefs says to choose the zone manually) | `unavailable` (GeoClue error) | `no-zone-data`)
   - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
-  - `zone-area` (s: `"<zone> · <districts>"` when last seen, to notice a code that starts to cover other districts; kept as is while following the location, until detection changes the zone)
+  - `zone-area` (s: `"<year> <zone> <districts>"` when last seen, to notice a code that covers other districts in a new year; while following the location, the old value stays until detection changes the zone)
   - `notified-minute` (s: `"<date> <minute of day>"` of the last prayer notifications, so that unlocking within that minute does not show them again)
   - `notify` (b, true), `notify-before-minutes` (i, 0: minutes before each prayer to remind, on top of the notification at the time; 0 = no reminder)
   - `notify-sound` (b, false), `notify-sound-file-<prayer>` for `imsak`, `fajr`, `dhuhr`, `asr`, `maghrib`, `isha` (s: audio file path; empty = the sound theme's `alarm-clock-elapsed`)

@@ -43,8 +43,8 @@
     </key>
     <key name="zone-area" type="s">
       <default>''</default>
-      <summary>The zone and the districts it covered when last seen</summary>
-      <description>For example 'SGR02 · Kuala Selangor, Sabak Bernam', to notice when the code covers other districts.</description>
+      <summary>Year, zone and the districts it covered when last seen</summary>
+      <description>For example '2026 SGR03 Klang, Kuala Langat', to notice when the code covers other districts in a new year.</description>
     </key>
     <key name="notified-minute" type="s">
       <default>''</default>
