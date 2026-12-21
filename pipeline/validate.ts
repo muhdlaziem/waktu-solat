@@ -12,6 +12,7 @@ import {addDays} from '../extension/src/shared/prayer.ts';
 import type {
     Meta,
     Position,
+    Prayer,
     ZoneCollection,
     ZoneInfo,
     ZoneYear,
@@ -35,6 +36,9 @@ interface Checkpoint {
     code: string;
     byYear?: Record<string, string | null>;
 }
+
+/** A day of a zone's times from another official timetable. */
+type ReferenceDay = {zone: string; date: string} & Partial<Record<Prayer, string>>;
 
 const failures: string[] = [];
 
@@ -78,6 +82,19 @@ function checkZoneYear(file: ZoneYear, code: string, year: number, isNextYear: b
             fail(`${year}/${code}: ${(error as Error).message}`);
         }
     });
+}
+
+/** Times that stop matching mean that e-solat may have given the code to another area. */
+function checkReferenceDays(file: ZoneYear, references: ReferenceDay[]): void {
+    for (const {zone, date, ...times} of references) {
+        const day = file.days.find(candidate => candidate.date === date);
+        if (zone !== file.zone || !day) continue;
+        for (const [prayer, expected] of Object.entries(times)) {
+            const published = day[prayer as Prayer];
+            if (published !== expected)
+                fail(`${zone} ${date}: ${prayer} is ${published}, reference says ${expected}`);
+        }
+    }
 }
 
 /** Polygons may use the `unpublished` codes: zones e-solat lists with no `year` data yet. */
@@ -163,6 +180,7 @@ async function main(): Promise<void> {
         `${ZONES_DATA_DIR}/overrides.json`
     );
     const checkpoints = await readJson<Checkpoint[]>(`${ZONES_DATA_DIR}/checkpoints.json`);
+    const references = await readJson<ReferenceDay[]>(`${ZONES_DATA_DIR}/reference-days.json`);
 
     checkZoneList(live, snapshot);
     const thisYear = currentMytYear();
@@ -175,6 +193,7 @@ async function main(): Promise<void> {
         for (const {code} of zones) {
             const file = await readJson<ZoneYear>(`${SITE_V1_DIR}/${year}/${code}.json`);
             checkZoneYear(file, code, year, isNextYear);
+            checkReferenceDays(file, references);
             dayCounts.set(`${year}/${code}`, file.days.length);
         }
         const listed = new Set(zones.map(zone => zone.code));
