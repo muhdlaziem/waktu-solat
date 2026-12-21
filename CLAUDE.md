@@ -353,7 +353,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Pipeline: `node pipeline/fetch.ts --zone WLY01` works locally; full run + `validate.ts` passes; output sizes reported.
 - `npm test` passes (unit tests with fixtures of real e-solat responses in `tests/fixtures/`).
 - `npm run build` produces readable JS in `dist/`; spot-check one compiled file is formatted, not minified.
-- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR01; Klang (3.0449, 101.4456) → SGR03; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code. (These are 2026 codes; from 2027 Shah Alam is SGR03 and Klang SGR08.)
+- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR03; Klang (3.0449, 101.4456) → SGR08; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code.
 - `npm run lint` passes on `extension/src`, `pipeline/` and `tests/`.
 - Extension: enable/disable 3× in nested shell, no journal errors, no leaked sources. Kill network → falls back to cache cleanly.
 

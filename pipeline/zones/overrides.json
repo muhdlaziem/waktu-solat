@@ -1,17 +1,4 @@
 {
-  "2026": {
-    "districts": {
-      "Selangor|Gombak": "SGR01",
-      "Selangor|Klang": "SGR03",
-      "Selangor|Kuala Langat": "SGR03",
-      "Selangor|Kuala Selangor": "SGR02",
-      "Selangor|Petaling": "SGR01",
-      "Selangor|Sabak Bernam": "SGR02",
-      "Selangor|Sepang": "SGR01",
-      "Selangor|Ulu Langat": "SGR01",
-      "Selangor|Ulu Selangor": "SGR01"
-    }
-  },
   "2027": {
     "zones": [
       {"code": "SGR01", "stateName": "Selangor", "description": "Hulu Selangor"},
