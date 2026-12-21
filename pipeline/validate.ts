@@ -197,6 +197,10 @@ async function main(): Promise<void> {
             dayCounts.set(`${year}/${code}`, file.days.length);
         }
         const listed = new Set(zones.map(zone => zone.code));
+        for (const {zone, date} of references) {
+            if (date.startsWith(`${year}-`) && !listed.has(zone))
+                fail(`${year}/${zone}: no data, but reference-days.json has ${date}`);
+        }
         const expected = zonesOfYear(live, overrides[year]?.zones).map(zone => zone.code);
         const unpublished = new Set(expected.filter(code => !listed.has(code)));
         if (!isNextYear) {
