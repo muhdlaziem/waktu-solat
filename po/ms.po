@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waktu-solat\n"
 "Report-Msgid-Bugs-To: https://github.com/muhdlaziem/waktu-solat/issues\n"
-"POT-Creation-Date: 2026-12-12 08:18+0800\n"
+"POT-Creation-Date: 2026-12-21 16:10+0800\n"
 "PO-Revision-Date: 2026-12-04 15:36+0800\n"
 "Last-Translator: \n"
 "Language-Team: none\n"
@@ -156,7 +156,7 @@ msgid "Dhu al-Hijjah"
 msgstr "Zulhijah"
 
 #: extension/src/lib/notifier.ts:59 extension/src/lib/notifier.ts:66
-#: extension/src/lib/notifier.ts:187
+#: extension/src/lib/notifier.ts:193
 msgid "Waktu Solat"
 msgstr "Waktu Solat"
 
@@ -166,15 +166,21 @@ msgid "In %d minute"
 msgid_plural "In %d minutes"
 msgstr[0] "%d minit lagi"
 
-#: extension/src/lib/notifier.ts:161
+#. Translators: a zone code and its districts, e.g. "Zone SGR01 now covers Hulu Selangor"
+#: extension/src/lib/notifier.ts:164
+#, javascript-format
+msgid "Zone %s now covers %s"
+msgstr "Zon %s kini meliputi %s"
+
+#: extension/src/lib/notifier.ts:168
 msgid "Choose your zone in the Waktu Solat settings."
 msgstr "Pilih zon anda dalam tetapan Waktu Solat."
 
-#: extension/src/lib/notifier.ts:178 extension/src/prefs/generalPage.ts:233
+#: extension/src/lib/notifier.ts:184 extension/src/prefs/generalPage.ts:233
 msgid "Stop"
 msgstr "Henti"
 
-#: extension/src/lib/scheduler.ts:208
+#: extension/src/lib/scheduler.ts:231
 msgid "Could not load prayer times; retrying"
 msgstr "Tidak dapat memuatkan waktu solat; mencuba semula"
 

@@ -63,6 +63,7 @@ extension/
       esolatApi.ts     # e-solat endpoint, query and year range (pipeline + direct client)
       normalize.ts     # raw e-solat → v1 schema (Malay months, entity decode, validation)
       pip.ts           # point-in-polygon
+      area.ts          # notices a zone code that covers other districts in a new year
       prayer.ts        # next-prayer computation from a day list + "now"
       retry.ts         # retry backoff (1, 5, 15, then 60 minutes) for data and location
   static/              # copied as-is into dist/
@@ -219,7 +220,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 A zone that isn't a code (`[A-Z]{3}\d{2}`) gets nothing: codes come from published data (auto-detect, the prefs list) and become a cache file name and a URL path, so a bad one must never reach either.
 
-Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy of that year (every year published at build time) is the fallback; another year's copy is never used, since zones change between years. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). On 1 Jan the new year is the current year, so step 3 applies again.
+Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bundled copy of that year (every year published at build time) is the fallback; another year's copy is never used, since zones change between years. Year rollover: after Isha on 31 Dec, next prayer needs next year's file → prefetch from 15 December, from cache and Pages only (never e-solat: until JAKIM publishes, every refresh would ask it in vain). Next year's times are used only when both years' `zones.json` give the zone the same districts: a code can mean another area (Selangor 2027). Otherwise, or when a list cannot be loaded, the panel shows "—" after Isha until midnight. On 1 Jan the new year is the current year, so step 3 applies again.
 
 ### Zone resolution
 
@@ -227,6 +228,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - GeoIP never decides the zone. A fix GeoClue labels GeoIP in its `Description` (`GeoIP…` from its IP source, `ipf fallback (from WiFi data)` when the Wi-Fi service answered by IP), or any fix coarser than 10 km, is too imprecise whatever zones it spans. GeoIP's accuracy is the service's guess, and an address can locate to another state: a ±25 km circle fits inside one zone around Kota Bharu, Miri, Bintulu, Kota Kinabalu, Sandakan and Tawau. The labels are readable text, not API (geoclue 2.8.2 `src/gclue-mozilla.c`, `src/gclue-ip.c`); if they change, the 10 km limit still catches GeoIP.
 - Use the fix's accuracy (`zoneForFix`): while the current zone has an edge within it, keep the current zone, so a fix near a boundary never flips it; otherwise take the zone at the fix's centre. With GeoIP excluded every fix is within 10 km, about 22 s of solar time east–west, and each zone's times apply up to its edges, so either zone suits a place that close to their boundary. Not a failure.
 - Zone retired (saved zone missing from the needed year's `zones.json`): while following the location (see GeoClue below), the current location is checked against that year's zones; otherwise (manual, or Location Services off) one notification opens prefs.
+- Zone's area changed (same code, other districts than `zone-area` has from an earlier year): its times stay on show. Following, the next detection sets the zone; otherwise one notification opens prefs. Rewording within a year is ignored.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
 - Prefs zone dropdown built from `zones.json` (cached → bundled).
 
@@ -248,6 +250,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
   - `detected-unpublished` (b: the last detection found a place whose zone code is not published yet (`null` in `overrides.json`); prefs says so instead of the time)
   - `detect-failure` (s: why the last detection failed, read while `last-detected` is negative: `no-location` | `approximate` (only GeoIP; on a system without a Wi-Fi service this is every detection, so prefs says to choose the zone manually) | `unavailable` (GeoClue error) | `no-zone-data`)
   - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
+  - `zone-area` (s: `"<year> <zone> <districts>"` when last seen, to notice a code that covers other districts in a new year; while following the location, the old value stays until detection changes the zone)
   - `notified-minute` (s: `"<date> <minute of day>"` of the last prayer notifications, so that unlocking within that minute does not show them again)
   - `notify` (b, true), `notify-before-minutes` (i, 0: minutes before each prayer to remind, on top of the notification at the time; 0 = no reminder)
   - `notify-sound` (b, false), `notify-sound-file-<prayer>` for `imsak`, `fajr`, `dhuhr`, `asr`, `maghrib`, `isha` (s: audio file path; empty = the sound theme's `alarm-clock-elapsed`)
@@ -259,7 +262,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 
 - Countdown has minute precision (`1h 23m`, `1h` on the hour, or `23m` under an hour). One timer, re-armed at each minute boundary (`GLib.timeout_add` with the ms to the next minute), so prayer times and notifications land on the minute. Never network from the tick.
 - Build times as `GLib.DateTime` in Malaysia time, not system TZ: `common/clock.ts` uses a fixed UTC+8 offset (Malaysia has had no DST since 1982).
-- Refetch triggers: enable, zone change, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
+- Refetch triggers: enable, zone change, auto-detect or Location Services switched, day change, year rollover, resume from suspend (`prepare-for-sleep` from Shell's `resource:///org/gnome/shell/misc/loginManager.js`).
 - Notify once per prayer per day via `MessageTray`/`Main.notify`. When imsak equals fajr (Perlis), show and notify fajr only.
 - The same entries are listed, counted down to and notified: fajr, syuruk, dhuhr, asr, maghrib, isha, plus imsak and dhuha when their settings are on. Imsak is also listed on every day of Ramadan (Hijri month 9), whatever its setting, except where it equals fajr. On Fridays dhuhr is named Jumaat.
 - Sound (`notify-sound`): only with the notification at fajr, dhuhr (Jumaat too), asr, maghrib and isha, and at imsak during Ramadan (`shared/prayer.ts` `hasSound`); never syuruk, dhuha, imsak outside Ramadan, or reminders. Each has its own file. It rides on Shell's `Notification.sound`, so Shell plays it only when it shows the banner (Do Not Disturb keeps it quiet). A chosen file plays through GStreamer (`gi://Gst`, imported on first play so the extension loads without it; Shell's libcanberra player reads only WAV and Ogg and is the fallback), with video sent to a `fakesink`. A file that cannot play falls back to the alarm. The sound stops when its notification is destroyed (its Stop button destroys it too) or the system goes to sleep, and is skipped when the banner shows over a minute late (Shell holds banners back during fullscreen). `Gst.init` can rescan GStreamer's plugin registry (through GStreamer's own `gst-plugin-scanner`) on the first play after a plugin update.

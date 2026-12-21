@@ -12,6 +12,7 @@ import {isCancelled} from '../common/cache.ts';
 import {malaysiaNow, toMytNow} from '../common/clock.ts';
 import type {DataSource} from '../common/source.ts';
 import type {ZoneData} from '../common/zones.ts';
+import {areaChanged, zoneArea} from '../shared/area.ts';
 import {menuDay, nextPrayer, prayersOfDay} from '../shared/prayer.ts';
 import type {MytNow, PanelFormat} from '../shared/prayer.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
@@ -32,6 +33,7 @@ export class Scheduler {
     _settings: Gio.Settings;
     /** GNOME's interface settings, for `clock-format` (Settings → Date & Time). */
     _desktopSettings: Gio.Settings;
+    _locationSettings: Gio.Settings;
     _source: DataSource;
     _zoneData: ZoneData;
     _indicator: Indicator;
@@ -43,7 +45,7 @@ export class Scheduler {
     /** Cancels the refresh in flight, if any; a new refresh replaces it. */
     _cancellable: Gio.Cancellable | null = null;
     _date = '';
-    /** The zone's times for this year, and for next year from 15 December. */
+    /** The zone's times for this year, and from 15 December for next year if it covers the same area. */
     _zoneYears: ZoneYear[] = [];
     /** The zone's entry in this year's zone list, for its district names. */
     _zoneInfo: ZoneInfo | null = null;
@@ -65,11 +67,14 @@ export class Scheduler {
         this._detector = detector;
 
         const render = () => this._renderNow();
+        const refresh = () => this._refresh();
         this._settings.connectObject(
             'changed::zone',
-            () => this._refresh(),
+            refresh,
             'changed::data-base-url',
-            () => this._refresh(),
+            refresh,
+            'changed::auto-detect',
+            refresh,
             'changed::show-imsak',
             render,
             'changed::show-dhuha',
@@ -80,6 +85,9 @@ export class Scheduler {
         );
         this._desktopSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._desktopSettings.connectObject('changed::clock-format', render, this);
+        // A notice held back while following the location is due once it stops.
+        this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
+        this._locationSettings.connectObject('changed::enabled', refresh, this);
         LoginManager.getLoginManager().connectObject(
             'prepare-for-sleep',
             (_manager: unknown, aboutToSuspend: boolean) => {
@@ -96,6 +104,7 @@ export class Scheduler {
         if (this._retryId) GLib.Source.remove(this._retryId);
         this._settings.disconnectObject(this);
         this._desktopSettings.disconnectObject(this);
+        this._locationSettings.disconnectObject(this);
         LoginManager.getLoginManager().disconnectObject(this);
         this._cancellable?.cancel();
     }
@@ -167,7 +176,7 @@ export class Scheduler {
         }
 
         if (current) {
-            this._zoneYears = next ? [current, next] : [current];
+            this._zoneYears = [current];
             this._status = null;
             this._retryCount = 0;
         } else {
@@ -175,11 +184,34 @@ export class Scheduler {
         }
         this._renderNow();
 
-        // After the times: fetching the zone list must not hold them back.
-        const zoneInfo = await this._findZone(zone, year, cancellable);
+        // After the times: fetching the zone lists must not hold them back.
+        const [zoneInfo, nextInfo] = await Promise.all([
+            this._findZone(zone, year, cancellable),
+            next ? this._findZone(zone, year + 1, cancellable) : null,
+        ]);
         if (cancellable.is_cancelled()) return;
         this._zoneInfo = zoneInfo;
+        if (zoneInfo) this._checkArea(year, zoneInfo);
+        // Next year the code may cover other districts, as Selangor's do in 2027, so its times
+        // show early only when both years' lists confirm the area.
+        const sameArea =
+            zoneInfo && nextInfo && !areaChanged(zoneArea(year, zoneInfo), year + 1, nextInfo);
+        if (current && next && sameArea) this._zoneYears = [current, next];
         this._renderNow();
+    }
+
+    /**
+     * Tells a user who picks their zone by hand, once, when its code starts to cover other
+     * districts. When following the location, the next detection sets the right zone instead.
+     */
+    _checkArea(year: number, info: ZoneInfo): void {
+        const seen = this._settings.get_string('zone-area');
+        if (areaChanged(seen, year, info)) {
+            if (this._detector.isFollowing()) return;
+            this._notifier.notifyAreaChanged(info);
+        }
+        const area = zoneArea(year, info);
+        if (area !== seen) this._settings.set_string('zone-area', area);
     }
 
     /** The zone's entry in the year's zone list; null when the list cannot be loaded. */
