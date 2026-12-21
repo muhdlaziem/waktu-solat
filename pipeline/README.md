@@ -56,7 +56,8 @@ The workflow fails with the difference (`--force` does not skip this check). The
 ### Selangor 2027
 
 From 1 January 2027 Selangor moves from 3 zones to 9, one per district, and SGR01–SGR03 mean other
-areas than in 2026. The mapping is in `overrides.json`.
+areas than in 2026. The mapping is in `districts.json`; `overrides.json` has the nine zones for 2027
+until e-solat lists them.
 
 As of 21 December 2026 e-solat serves 2027 times for SGR01–SGR09, but its zone list still shows the
 three 2026 zones and nothing says which code is which district. The mapping comes from comparing
@@ -66,11 +67,8 @@ those times with the nine district timetables of the Selangor Mufti's department
 districts differ), so the build fails if a code changes district.
 
 When e-solat lists the nine zones, the workflow fails with the difference. Compare its names with
-`overrides.json` and refresh the snapshot. If 2026 is still built, also give 2026 its old three
-zones in `overrides.json`.
-
-Once 2026 is no longer built, move the nine codes to `districts.json` and make them the default in
-`checkpoints.json`: overrides hold for one year only, so 2028 would fall back to the 2026 areas.
+`overrides.json`, refresh the snapshot, then delete the 2027 override and `reference-days.json`'s
+rows.
 
 ## Corrections (`corrections.json`)
 
