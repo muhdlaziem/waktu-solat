@@ -13,7 +13,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import type {Logger} from '../common/cache.ts';
 import {dueNotifications, hasSound, soundFileKey} from '../shared/prayer.ts';
 import type {MytNow} from '../shared/prayer.ts';
-import type {Prayer, PrayerDay} from '../shared/schema.ts';
+import type {Prayer, PrayerDay, ZoneInfo} from '../shared/schema.ts';
 import {formatClock, noTimesThisYear, prayerName} from './labels.ts';
 
 /** Shell holds banners back while a window is fullscreen; a sound that late is skipped. */
@@ -156,10 +156,16 @@ export class Notifier {
         if (this._settings.get_string('retired-notified') === zoneYear) return;
         this._settings.set_string('retired-notified', zoneYear);
 
-        const notification = this._show(
-            noTimesThisYear(zone, year),
-            _('Choose your zone in the Waktu Solat settings.')
-        );
+        this._askForZone(noTimesThisYear(zone, year));
+    }
+
+    notifyAreaChanged(zone: string, info: ZoneInfo): void {
+        /* Translators: a zone code and its districts, e.g. "Zone SGR01 now covers Hulu Selangor" */
+        this._askForZone(_('Zone %s now covers %s').format(zone, info.districts.join(', ')));
+    }
+
+    _askForZone(title: string): void {
+        const notification = this._show(title, _('Choose your zone in the Waktu Solat settings.'));
         notification.connect('activated', () => this._openPreferences());
     }
 

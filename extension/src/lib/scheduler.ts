@@ -43,7 +43,7 @@ export class Scheduler {
     /** Cancels the refresh in flight, if any; a new refresh replaces it. */
     _cancellable: Gio.Cancellable | null = null;
     _date = '';
-    /** The zone's times for this year, and for next year from 15 December. */
+    /** The zone's times for this year, and from 15 December for next year if it covers the same area. */
     _zoneYears: ZoneYear[] = [];
     /** The zone's entry in this year's zone list, for its district names. */
     _zoneInfo: ZoneInfo | null = null;
@@ -167,7 +167,7 @@ export class Scheduler {
         }
 
         if (current) {
-            this._zoneYears = next ? [current, next] : [current];
+            this._zoneYears = [current];
             this._status = null;
             this._retryCount = 0;
         } else {
@@ -175,11 +175,31 @@ export class Scheduler {
         }
         this._renderNow();
 
-        // After the times: fetching the zone list must not hold them back.
+        // After the times: fetching the zone lists must not hold them back.
         const zoneInfo = await this._findZone(zone, year, cancellable);
+        const nextInfo = next ? await this._findZone(zone, year + 1, cancellable) : null;
         if (cancellable.is_cancelled()) return;
         this._zoneInfo = zoneInfo;
+        if (zoneInfo) this._checkArea(zone, zoneInfo);
+        // Next year the code may cover other districts, as Selangor's do in 2027.
+        const sameArea =
+            !zoneInfo || !nextInfo || zoneLabel(zone, zoneInfo) === zoneLabel(zone, nextInfo);
+        if (current && next && sameArea) this._zoneYears = [current, next];
         this._renderNow();
+    }
+
+    /**
+     * Tells a user who picks their zone by hand, once, when its code starts to cover other
+     * districts. When following the location, the next detection sets the right zone instead.
+     */
+    _checkArea(zone: string, info: ZoneInfo): void {
+        const area = zoneLabel(zone, info);
+        const known = this._settings.get_string('zone-area');
+        if (known === area) return;
+        const changed = known.startsWith(`${zone} `);
+        if (changed && this._detector.isFollowing()) return;
+        this._settings.set_string('zone-area', area);
+        if (changed) this._notifier.notifyAreaChanged(zone, info);
     }
 
     /** The zone's entry in the year's zone list; null when the list cannot be loaded. */

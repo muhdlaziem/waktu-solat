@@ -41,6 +41,11 @@
       <summary>Zone and year last notified as having no prayer times</summary>
       <description>For example 'SGR01 2027', so that the notification is shown once.</description>
     </key>
+    <key name="zone-area" type="s">
+      <default>''</default>
+      <summary>The zone and the districts it covered when last seen</summary>
+      <description>For example 'SGR02 · Kuala Selangor, Sabak Bernam', to notice when the code covers other districts.</description>
+    </key>
     <key name="notified-minute" type="s">
       <default>''</default>
       <summary>Date and minute of the day of the last prayer notifications</summary>
