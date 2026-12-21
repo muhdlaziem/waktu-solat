@@ -70,6 +70,9 @@ When e-solat lists the nine zones, the workflow fails with the difference. Compa
 `overrides.json`, refresh the snapshot, then delete the 2027 override and `reference-days.json`'s
 rows.
 
+If e-solat has 2028 times before it lists the nine zones, the build fails because SGR04–SGR09 have
+"no 2028 data". Give 2028 the same `zones` as 2027 in `overrides.json`.
+
 ## Corrections (`corrections.json`)
 
 e-solat's data occasionally has a typo (SBH08, 3 April 2026: imsak `16:54` instead of `04:54`),
