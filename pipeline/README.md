@@ -47,8 +47,9 @@ Codes come from e-solat's zone descriptions first and JAKIM's `Lampiran B` (2018
 The workflow fails with the difference (`--force` does not skip this check). Then:
 
 1. Run `npm run pipeline` locally; the live list is in `.cache/esolat-zones.json`.
-2. Update `districts.json` for a permanent change, or `overrides.json` under the year it takes
-   effect. Add a split or special zone if the new zone cuts a district.
+2. Update `districts.json`, and keep the old codes in `overrides.json` under each year that still
+   uses them: an override holds for one year only, so the lasting mapping must be the default. Add
+   a split or special zone if the new zone cuts a district.
 3. Add a checkpoint for each new or moved zone.
 4. Copy `.cache/esolat-zones.json` over `zones/esolat-zones.json` in the same commit.
 5. Run `npm run zones && npm run validate`.
@@ -56,8 +57,7 @@ The workflow fails with the difference (`--force` does not skip this check). The
 ### Selangor 2027
 
 From 1 January 2027 Selangor moves from 3 zones to 9, one per district, and SGR01–SGR03 mean other
-areas than in 2026. The mapping is in `districts.json`; `overrides.json` has the nine zones for 2027
-until e-solat lists them.
+areas than in 2026. `overrides.json` names the nine zones for 2027.
 
 As of 21 December 2026 e-solat serves 2027 times for SGR01–SGR09, but its zone list still shows the
 three 2026 zones and nothing says which code is which district. The mapping comes from comparing

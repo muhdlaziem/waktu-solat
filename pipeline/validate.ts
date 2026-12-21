@@ -87,10 +87,10 @@ function checkZoneYear(file: ZoneYear, code: string, year: number, isNextYear: b
 /** Times that stop matching mean that e-solat may have given the code to another area. */
 function checkReferenceDays(file: ZoneYear, references: ReferenceDay[]): void {
     for (const {zone, date, ...times} of references) {
+        if (zone !== file.zone || !date.startsWith(`${file.year}-`)) continue;
         const day = file.days.find(candidate => candidate.date === date);
-        if (zone !== file.zone || !day) continue;
         for (const [prayer, expected] of Object.entries(times)) {
-            const published = day[prayer as Prayer];
+            const published = day?.[prayer as Prayer];
             if (published !== expected)
                 fail(`${zone} ${date}: ${prayer} is ${published}, reference says ${expected}`);
         }
