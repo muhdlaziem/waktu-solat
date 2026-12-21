@@ -197,10 +197,6 @@ async function main(): Promise<void> {
             dayCounts.set(`${year}/${code}`, file.days.length);
         }
         const listed = new Set(zones.map(zone => zone.code));
-        for (const {zone, date} of references) {
-            if (date.startsWith(`${year}-`) && !listed.has(zone))
-                fail(`${year}/${zone}: no data, but reference-days.json has ${date}`);
-        }
         const expected = zonesOfYear(live, overrides[year]?.zones).map(zone => zone.code);
         const unpublished = new Set(expected.filter(code => !listed.has(code)));
         if (!isNextYear) {
@@ -214,6 +210,12 @@ async function main(): Promise<void> {
         const geojson = await readJson<ZoneCollection>(geojsonPath);
         checkGeojson(year, geojson, listed, overrides[year] ?? {}, unpublished);
         checkCheckpoints(year, geojson, checkpoints);
+    }
+
+    for (const {zone, date} of references) {
+        const year = date.slice(0, 4);
+        if (Number(year) >= thisYear && !dayCounts.has(`${year}/${zone}`))
+            fail(`${year}/${zone}: no data, but reference-days.json has ${date}`);
     }
 
     if (!values.force) await checkNothingShrinks(dayCounts, thisYear);
