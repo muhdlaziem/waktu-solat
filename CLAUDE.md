@@ -29,11 +29,12 @@ pipeline/
   zones/               # our zone data, hand-maintained (see "Zones GeoJSON")
     sources.json       # pinned upstream URLs + sha256
     districts.json     # "STATE|District" → jakim_code (base mapping)
-    overrides.json     # per-year changes, e.g. Selangor 2027; null = pending
+    overrides.json     # per-year districts and zones, e.g. Selangor 2027; null = pending
     splits.json        # zones that cut a district (mukims, islands)
     special.json       # special zones (summits, hill resorts) as centre + radius
     esolat-zones.json  # snapshot of e-solat's zone list, for drift detection
     checkpoints.json   # regression points: place → expected code (per year where it changes)
+    reference-days.json # a day of official times per zone whose code JAKIM has not announced
 site/                  # Pages build output (gitignored)
 tests/                 # node --test over extension/src/shared and pipeline
   fixtures/            # real e-solat responses, trimmed
@@ -87,7 +88,7 @@ Base: `https://muhdlaziem.github.io/waktu-solat/v1/` (repo: https://github.com/m
 
 - `v1/meta.json` — `{ "generatedAt": ISO, "years": [2026, 2027], "zonesVersion": "<git sha>", "source": "e-solat.gov.my", "attribution": ["..."] }`
 - `v1/{year}/zones.json` — zones that have data that year: `[{ "code": "WLY01", "state": "WLY", "stateName": "Wilayah Persekutuan", "districts": ["Kuala Lumpur", "Putrajaya"] }]`
-- `v1/{year}/zones.geojson` — simplified polygons, `properties: { name, state, jakim_code }`. `jakim_code` is `null` only for districts that year's overrides mark as pending (e.g. Selangor 2027 before JAKIM publishes the codes).
+- `v1/{year}/zones.geojson` — simplified polygons, `properties: { name, state, jakim_code }`. `jakim_code` is `null` only for districts that year's overrides mark as pending (new zones whose codes are not known yet).
 - `v1/{year}/{zone}.json`:
   ```json
   {
@@ -132,7 +133,7 @@ datestart=2026-01-01&dateend=2026-12-31
 - The duration response has no `bearing`; fetch it with one `period=month` GET per zone. Some zones have no `bearing` in the month response either.
 - No data for the range → `{"prayerTime": {"data": ["No data available for the current request"]}, "status": "NO_RECORD!", ...}` (`prayerTime` is an object here, not an array). For next year this is normal, not an error.
 
-Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description.
+Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description. The dropdown has no year and can lag behind the zones the API already serves for next year; `zones` in `overrides.json` replaces a state's zones for such a year.
 
 Gotchas:
 - Malay month abbreviations in `date`: Jan, Feb, Mac, Apr, Mei, Jun, Jul, Ogos, Sep, Okt, Nov, Dis (August is four letters, verified in real data). Explicit map; never `new Date(str)`.
@@ -148,6 +149,7 @@ Gotchas:
 - No zone file of this year or next shrinks vs the previously published version (fetch live `meta.json`/files and compare) unless `workflow_dispatch` input `force=true`. Past years may go: from 1 January the build no longer fetches last year.
 - Per year: every non-null `jakim_code` in `zones.geojson` exists in that year's `zones.json` (or is a zone e-solat lists with no data for that year yet, which fails separately for the current year), every zone in `zones.json` has at least one feature, and `null` appears only where `overrides.json` says so.
 - Drift: the scraped e-solat zone list must equal `pipeline/zones/esolat-zones.json`; otherwise fail with a diff (`force` does not bypass this). A new, removed or re-described zone means `districts.json`/`overrides.json` need a human update, then the snapshot is refreshed in the same commit.
+- Each day in `pipeline/zones/reference-days.json` equals the zone's published times, and its zone has data that year. It catches e-solat giving a code it has not announced to another area, which the drift check cannot see.
 - Regression points in `pipeline/zones/checkpoints.json` resolve to the expected zone on the built GeoJSON (the Definition of done points, plus Ipoh PRK02, Teluk Intan PRK05, Parit Buntar PRK06, Kuala Rompin PHG07, Muadzam Shah PHG02, Pulau Tioman PHG01, Pulau Aur JHR01, Gunung Jerai KDH07, Genting Highlands PHG06 and one point per split or special zone).
 
 ### Workflow
@@ -171,7 +173,7 @@ Our files (`pipeline/zones/`, reviewed by the owner):
 - `districts.json`: every DOSM district → code, from e-solat's zone descriptions and JAKIM's zone reference (`Lampiran B.pdf` on e-solat; dated 2018, so e-solat's current descriptions win on conflict).
 - `splits.json`: zones that cut a district, as cut-outs from the district's default code. Sub-district shapes come from geoBoundaries ADM3: Hulu Perak → PRK04 Temengor/Belum (rest PRK03); Rompin → PHG02 Keratong + Bandar Muadzam Shah (rest PHG07; ADM3 has no Mukim Rompin to cut the other way); Gua Musang → KTN01 Mukim Relai (= Daerah Chiku; rest KTN02); Sarawak Suai (Subis) → SWK03, Igan (Matu) → SWK04, Maludam (Pusa) → SWK07. Island parts are picked by a point: Mersing → JHR01 Pulau Aur/Pemanggil, Rompin → PHG01 Tioman. geoBoundaries has no sub-districts for Sabah, so Kinabatangan (split SBH01/SBH02 by e-solat) is wholly SBH01.
 - `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK09) as centre + radius around JAKIM's reference coordinates (Lampiran B; Genting, Fraser, Genting Sempah and Janda Baik geocoded from OpenStreetMap), clipped to their state and cut out of the districts underneath so features never overlap. Circles of different codes must not overlap (the build checks). `clipToState: false` where the reference point falls outside DOSM's state boundary (SWK09 Patarikan lies just inside Sabah). They are approximations.
-- `overrides.json`: per-year changes keyed by year. **Selangor 2027:** from 1 Jan 2027 Selangor moves from 3 zones to 9 per-district zones; new codes unknown as of Dec 2026, so its districts are `null` in 2027 until e-solat lists them (the drift check will flag it). Don't guess codes.
+- `overrides.json`: exceptions keyed by year. Each holds for that year only, so a lasting change goes in `districts.json` and the years before it get the override. `districts` maps districts to that year's code (`null` = not known yet); `zones` replaces all of a state's zones in e-solat's list. **Selangor 2027:** 3 zones become 9, one per district, and SGR01–SGR03 mean other areas than in 2026; see `pipeline/README.md` for where the codes come from. Don't guess codes: use `null` unless the times match an official timetable.
 
 `build-zones.ts` per year: assign codes → `-simplify 10% keep-shapes` on the DOSM districts → apply splits and cut in special zones at full detail (simplifying after the cuts flattens the small circles into chords) → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
 
@@ -245,7 +247,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache; the bun
 - Declare `"settings-schema"` in `metadata.json`; call `this.getSettings()` with no arguments. Never hardcode the schema id in code.
 - Keys:
   - `zone` (s, default `WLY01`), `auto-detect` (b, false), `last-detected` (x: Unix time; 0 = never; negative = minus the time of a failed detection, so that prefs can say so), `detect-requested` (x: Unix time of the last "Detect now"; always a change, unlike writing a key its current value, for which GSettings emits nothing)
-  - `detected-unpublished` (b: the last detection found a place whose zone code is not published yet, e.g. Selangor 2027; prefs says so instead of the time)
+  - `detected-unpublished` (b: the last detection found a place whose zone code is not published yet (`null` in `overrides.json`); prefs says so instead of the time)
   - `detect-failure` (s: why the last detection failed, read while `last-detected` is negative: `no-location` | `approximate` (only GeoIP; on a system without a Wi-Fi service this is every detection, so prefs says to choose the zone manually) | `unavailable` (GeoClue error) | `no-zone-data`)
   - `retired-notified` (s: `"<zone> <year>"` last told it has no prayer times, so that notification shows once, not at every unlock)
   - `zone-area` (s: `"<year> <zone> <districts>"` when last seen, to notice a code that covers other districts in a new year; while following the location, the old value stays until detection changes the zone)
@@ -351,7 +353,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Pipeline: `node pipeline/fetch.ts --zone WLY01` works locally; full run + `validate.ts` passes; output sizes reported.
 - `npm test` passes (unit tests with fixtures of real e-solat responses in `tests/fixtures/`).
 - `npm run build` produces readable JS in `dist/`; spot-check one compiled file is formatted, not minified.
-- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR01; Klang (3.0449, 101.4456) → SGR03; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code. (These are 2026 codes; Shah Alam and Klang change in 2027.)
+- PIP: KL (3.1478, 101.6953) → WLY01; Putrajaya (2.9264, 101.6964) → WLY01; Shah Alam (3.0733, 101.5185) → SGR01; Klang (3.0449, 101.4456) → SGR03; Kota Kinabalu (5.9804, 116.0735) → SBH07; George Town (5.4141, 100.3288) → PNG01. On mismatch, check the GeoJSON before the code. (These are 2026 codes; from 2027 Shah Alam is SGR03 and Klang SGR08.)
 - `npm run lint` passes on `extension/src`, `pipeline/` and `tests/`.
 - Extension: enable/disable 3× in nested shell, no journal errors, no leaked sources. Kill network → falls back to cache cleanly.
 

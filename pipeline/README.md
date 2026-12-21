@@ -35,8 +35,9 @@ sha256 mismatch: review the new file, then update the pin.
 | `districts.json` | Every DOSM district (`"State\|District"`, DOSM spelling) → its zone code |
 | `splits.json` | Parts of a district in another zone: geoBoundaries shapes by name, or island parts picked by a point |
 | `special.json` | Hill and summit zones as a circle (centre `[lon, lat]`, radius in km) |
-| `overrides.json` | Per-year changes to `districts.json`; `null` = code not published yet; `retired` = zones gone that year |
+| `overrides.json` | Per-year changes: `districts` replaces codes of `districts.json` (`null` = code not published yet), `zones` replaces all of a state's zones in e-solat's list |
 | `checkpoints.json` | Places and the code they must resolve to; `validate.ts` checks them every run |
+| `reference-days.json` | Days from other official timetables that a zone's times must equal; `validate.ts` checks them every run |
 | `esolat-zones.json` | Snapshot of e-solat's zone list; `validate.ts` fails when the live list differs |
 
 Codes come from e-solat's zone descriptions first and JAKIM's `Lampiran B` (2018) second.
@@ -46,19 +47,29 @@ Codes come from e-solat's zone descriptions first and JAKIM's `Lampiran B` (2018
 The workflow fails with the difference (`--force` does not skip this check). Then:
 
 1. Run `npm run pipeline` locally; the live list is in `.cache/esolat-zones.json`.
-2. Update `districts.json` for a permanent change, or `overrides.json` under the year it takes
-   effect. Add a split or special zone if the new zone cuts a district.
+2. Update `districts.json`, and keep the old codes in `overrides.json` under each year that still
+   uses them: an override holds for one year only, so the lasting mapping must be the default. Add
+   a split or special zone if the new zone cuts a district.
 3. Add a checkpoint for each new or moved zone.
 4. Copy `.cache/esolat-zones.json` over `zones/esolat-zones.json` in the same commit.
 5. Run `npm run zones && npm run validate`.
 
 ### Selangor 2027
 
-From 1 January 2027 Selangor moves from 3 zones to 9 per-district zones. The new codes were not
-published as of December 2026, so `overrides.json` marks every Selangor district `null` for 2027
-and retires SGR01–SGR03. When e-solat lists the new codes, replace the `null`s with them, delete the
-`retired` list if the old codes still have 2027 data, and update the Shah Alam and Klang
-checkpoints.
+From 1 January 2027 Selangor moves from 3 zones to 9, one per district, and SGR01–SGR03 mean other
+areas than in 2026. The new codes are in `districts.json`; `overrides.json` keeps 2026's codes and
+names the nine zones for 2027.
+
+As of 21 December 2026 e-solat serves 2027 times for SGR01–SGR09, but its zone list still shows the
+three 2026 zones and nothing says which code is which district. The mapping comes from comparing
+those times with the nine district timetables of the Selangor Mufti's department
+(<https://www.muftiselangor.gov.my/takwim-solat/>): each code equals one district on every day of
+2027, from imsak to isyak. `reference-days.json` keeps one day of them (12 January, when any two
+districts differ), so the build fails if a code changes district.
+
+When e-solat lists the nine zones, the workflow fails with the difference. Compare its names with
+`overrides.json` and refresh the snapshot. If 2026 is still built, also give 2026 its old three
+zones in `overrides.json`.
 
 ## Corrections (`corrections.json`)
 

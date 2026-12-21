@@ -1,16 +1,28 @@
 {
-  "2027": {
+  "2026": {
     "districts": {
-      "Selangor|Gombak": null,
-      "Selangor|Klang": null,
-      "Selangor|Kuala Langat": null,
-      "Selangor|Kuala Selangor": null,
-      "Selangor|Petaling": null,
-      "Selangor|Sabak Bernam": null,
-      "Selangor|Sepang": null,
-      "Selangor|Ulu Langat": null,
-      "Selangor|Ulu Selangor": null
-    },
-    "retired": ["SGR01", "SGR02", "SGR03"]
+      "Selangor|Gombak": "SGR01",
+      "Selangor|Klang": "SGR03",
+      "Selangor|Kuala Langat": "SGR03",
+      "Selangor|Kuala Selangor": "SGR02",
+      "Selangor|Petaling": "SGR01",
+      "Selangor|Sabak Bernam": "SGR02",
+      "Selangor|Sepang": "SGR01",
+      "Selangor|Ulu Langat": "SGR01",
+      "Selangor|Ulu Selangor": "SGR01"
+    }
+  },
+  "2027": {
+    "zones": [
+      {"code": "SGR01", "stateName": "Selangor", "description": "Hulu Selangor"},
+      {"code": "SGR02", "stateName": "Selangor", "description": "Gombak"},
+      {"code": "SGR03", "stateName": "Selangor", "description": "Petaling"},
+      {"code": "SGR04", "stateName": "Selangor", "description": "Hulu Langat"},
+      {"code": "SGR05", "stateName": "Selangor", "description": "Sepang"},
+      {"code": "SGR06", "stateName": "Selangor", "description": "Sabak Bernam"},
+      {"code": "SGR07", "stateName": "Selangor", "description": "Kuala Selangor"},
+      {"code": "SGR08", "stateName": "Selangor", "description": "Klang"},
+      {"code": "SGR09", "stateName": "Selangor", "description": "Kuala Langat"}
+    ]
   }
 }
