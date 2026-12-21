@@ -75,15 +75,22 @@ async function main(): Promise<void> {
     const overrides = await readJson<Record<string, YearOverrides>>(
         `${ZONES_DATA_DIR}/overrides.json`
     );
+    const targets = years.map(year => ({
+        year,
+        zones: zonesOfYear(esolatZones, overrides[year]?.zones).filter(
+            zone => !values.zone || zone.code === values.zone
+        ),
+    }));
+    if (targets.every(({zones}) => zones.length === 0))
+        throw new Error(`No zone ${values.zone} in ${years.join(' or ')}`);
 
     const bearings = new Map<string, string | undefined>();
     const publishedYears: number[] = [];
     const failures: string[] = [];
-    for (const year of years) {
+    for (const {year, zones} of targets) {
         const published: ZoneInfo[] = [];
-        for (const zone of zonesOfYear(esolatZones, overrides[year]?.zones)) {
+        for (const zone of zones) {
             const {code} = zone;
-            if (values.zone && code !== values.zone) continue;
             try {
                 const days = normalizeDays(await fetchYear(code, year));
                 console.log(`${year}/${code}: ${days ? `${days.length} days` : 'no data'}`);
