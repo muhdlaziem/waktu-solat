@@ -11,6 +11,7 @@ import mapshaper from 'mapshaper';
 
 import {KM_PER_DEGREE_LAT, kmPerDegreeLonAt, polygonContains} from '../extension/src/shared/pip.ts';
 import type {Meta, PolygonCoordinates, Position, Ring} from '../extension/src/shared/schema.ts';
+import type {EsolatZone} from './esolat.ts';
 import {CACHE_DIR, readJson, SITE_V1_DIR, ZONES_DATA_DIR} from './files.ts';
 
 const STATE_CODES: Record<string, string> = {
@@ -86,7 +87,7 @@ interface SpecialZone {
 
 export interface YearOverrides {
     districts?: Record<string, string | null>;
-    retired?: string[];
+    zones?: EsolatZone[];
 }
 
 function sha256(bytes: Buffer): string {

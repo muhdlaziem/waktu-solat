@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
-import {parseZoneOptions, splitDescription} from '../pipeline/esolat.ts';
+import {parseZoneOptions, splitDescription, zonesOfYear} from '../pipeline/esolat.ts';
 
 const html = readFileSync(new URL('./fixtures/esolat-inputzone.html', import.meta.url), 'utf8');
 
@@ -36,4 +36,16 @@ test('splitDescription keeps parenthesised lists together and tidies spaces', ()
         'Sg. Siput',
         'Ipoh',
     ]);
+});
+
+test('zonesOfYear replaces every zone of a state that changes that year', () => {
+    const zone = (code: string, stateName: string) => ({code, stateName, description: code});
+    const others = [zone('SBH01', 'Sabah'), zone('SWK01', 'Sarawak')];
+    const three = ['SGR01', 'SGR02', 'SGR03'].map(code => zone(code, 'Selangor (3)'));
+    const four = ['SGR01', 'SGR02', 'SGR03', 'SGR04'].map(code => zone(code, 'Selangor (4)'));
+    const withOthers = (selangor: typeof three) => [others[0], ...selangor, others[1]];
+
+    assert.deepEqual(zonesOfYear(withOthers(three), four), withOthers(four));
+    assert.deepEqual(zonesOfYear(withOthers(four), three), withOthers(three));
+    assert.deepEqual(zonesOfYear(withOthers(three)), withOthers(three));
 });

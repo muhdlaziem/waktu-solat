@@ -99,6 +99,18 @@ export function parseZoneOptions(html: string): EsolatZone[] {
     return zones;
 }
 
+/**
+ * A year's zones, by code: the listed ones, but only the `changed` ones for a state that has any.
+ * e-solat's dropdown has no year and can lag behind the times it already serves for the next one.
+ */
+export function zonesOfYear(listed: EsolatZone[], changed: EsolatZone[] = []): EsolatZone[] {
+    const stateOf = (zone: EsolatZone) => zone.code.slice(0, 3);
+    const states = new Set(changed.map(stateOf));
+    return [...listed.filter(zone => !states.has(stateOf(zone))), ...changed].sort((a, b) =>
+        a.code.localeCompare(b.code)
+    );
+}
+
 export async function fetchZoneList(): Promise<EsolatZone[]> {
     return parseZoneOptions(await requestText(BASE_URL));
 }

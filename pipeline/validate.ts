@@ -17,6 +17,7 @@ import type {
     ZoneYear,
 } from '../extension/src/shared/schema.ts';
 import type {YearOverrides} from './build-zones.ts';
+import {zonesOfYear} from './esolat.ts';
 import type {EsolatZone} from './esolat.ts';
 import {
     currentMytYear,
@@ -177,10 +178,8 @@ async function main(): Promise<void> {
             dayCounts.set(`${year}/${code}`, file.days.length);
         }
         const listed = new Set(zones.map(zone => zone.code));
-        const retired = new Set(overrides[year]?.retired ?? []);
-        const unpublished = new Set(
-            live.map(zone => zone.code).filter(code => !listed.has(code) && !retired.has(code))
-        );
+        const expected = zonesOfYear(live, overrides[year]?.zones).map(zone => zone.code);
+        const unpublished = new Set(expected.filter(code => !listed.has(code)));
         if (!isNextYear) {
             for (const code of unpublished) fail(`${year}/${code}: no data this year`);
         }
