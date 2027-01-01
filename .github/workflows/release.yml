@@ -3,24 +3,26 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A run on main may be publishing a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check that the tag matches version-name
-        if: ${{ github.ref_type == 'tag' }}
-        run: test "$GITHUB_REF_NAME" = "v$(jq -r '."version-name"' extension/static/metadata.json)"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -30,24 +32,57 @@ jobs:
       # gnome-shell has gnome-extensions, which packs the zip; gettext has msgfmt.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnome-shell gettext
       - run: npm run pack
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extension
           path: dist/*.zip
           if-no-files-found: error
 
-  # A draft, so that the notes are read before anyone can download the release.
+  # Releases the version-name in metadata.json, once, when its CHANGELOG.md heading is no longer
+  # marked "(unreleased)".
   release:
     needs: build
-    if: ${{ github.ref_type == 'tag' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Brings the tags, which tell whether this version is already released.
+          fetch-depth: 0
+      - name: Check version and changelog
+        id: check
+        run: |
+          version=$(jq -r '."version-name"' extension/static/metadata.json)
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "$tag is already released."
+            exit 0
+          fi
+
+          # The version's heading and its body, up to the next version heading.
+          section=$(awk -v v="$version" '/^## / { if (found) exit; found = ($2 == v) } found' CHANGELOG.md)
+          if [ -z "$section" ]; then
+            echo "::error file=CHANGELOG.md::version-name is $version, but CHANGELOG.md has no '## $version' section."
+            exit 1
+          fi
+          if head -n 1 <<< "$section" | grep -qi unreleased; then
+            echo "::notice file=CHANGELOG.md::$version is marked unreleased; not releasing."
+            exit 0
+          fi
+          tail -n +2 <<< "$section" > "$RUNNER_TEMP/notes.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ steps.check.outputs.tag }}
         with:
           name: extension
-      - run: gh release create "$GITHUB_REF_NAME" ./*.zip --draft --verify-tag --generate-notes
+          path: dist
+      - name: Create the release
+        if: ${{ steps.check.outputs.tag }}
+        run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
         env:
+          TAG: ${{ steps.check.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

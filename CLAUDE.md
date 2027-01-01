@@ -15,7 +15,8 @@ Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Sarawak 2027) s
 
 ```
 .github/workflows/publish-data.yml   # cron + workflow_dispatch → build → deploy Pages
-.github/workflows/release.yml        # every PR → lint, test, pack; tag v* → draft release with the zip
+.github/workflows/release.yml        # every PR → lint, test, pack; merge to main → also a release, if CHANGELOG.md says so
+CHANGELOG.md                         # what users notice, per version; the release notes come from it
 README.md, README.ms.md              # for users, in English and Malay; change both together
 docs/screenshots/                    # README images: headless Shell at 2x, default zone WLY01
 pipeline/
@@ -321,7 +322,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 **metadata.json**
 - Keys: `uuid`, `name`, `description`, `version-name`, `shell-version`, `url`, `settings-schema`, `gettext-domain`. Nothing else unless needed.
 - `uuid`: `waktu-solat@muhdlaziem.github.io`. `name`: "Waktu Solat". `url`: https://github.com/muhdlaziem/waktu-solat.
-- `version-name` is the release users see (`1.0.0`); the release tag is `v` + it. No `version`: EGO manages it, and Shell may upgrade or downgrade an extension that sets it.
+- `version-name` is the version users see (`1.0.0`); see Releases. No `version`: EGO manages it, and Shell may upgrade or downgrade an extension that sets it.
 - No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones; when it changes, update Requirements in both READMEs.
 - `url` → the GitHub repo.
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
@@ -345,13 +346,13 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 
 ### Releases
 
-Users install from GitHub Releases; the extension is not on EGO.
+Users install from GitHub Releases; the extension is not on EGO. Merging to `main` releases `version-name` once, when its `CHANGELOG.md` heading has no `(unreleased)` and it has no tag yet. `release.yml` makes the tag and the release, with the changelog section as its notes.
 
-1. Bump `version-name` in `metadata.json` in a PR, and squash-merge it.
-2. Tag that commit on `main` and push the tag: `git tag v1.0.0 && git push origin v1.0.0`. `release.yml` stops if the tag and `version-name` differ.
-3. Edit the notes of the draft release, then publish it. The READMEs link to the latest release's zip by name, so never rename the zip.
+1. The first change after a release bumps `version-name` and adds `## <version> (unreleased)` at the top of `CHANGELOG.md`.
+2. Every PR that users would notice adds a line there, in words for users, not a commit message.
+3. To release, a PR named "Release <version>" replaces `(unreleased)` with the date, e.g. `## 1.0.0 (2027-01-31)`. Try the zip attached to its run first: merging publishes at once.
 
-The UUID names the install folder, so changing it after a release makes a second extension that users must install by hand.
+The READMEs link to the latest release's zip by name, so never rename the zip. The UUID names the install folder, so changing it after a release makes a second extension that users must install by hand.
 
 ### Dev loop
 

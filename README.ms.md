@@ -52,7 +52,8 @@ Halaman **Umum** mengandungi pilihan bar atas, pemberitahuan dan bunyi.
 
 Sambungan ini tidak mengemas kini dirinya sendiri. Untuk mengemas kini, ulang arahan pemasangan,
 kemudian log keluar dan log masuk semula. Untuk mengetahui versi baharu, pilih
-**Watch → Custom → Releases** di GitHub.
+**Watch → Custom → Releases** di GitHub. [Log perubahan](CHANGELOG.md) (dalam bahasa Inggeris)
+menyenaraikan perkara yang berubah.
 
 Waktu solat dan perubahan zon tidak memerlukan kemas kini: sambungan ini memuat turunnya sendiri.
 

@@ -55,7 +55,8 @@ The **General** page has the top bar, notification and sound options.
 ## Update or remove
 
 The extension does not update itself. To update, repeat the install commands, then log out and log
-in again. To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
+in again. To hear about new versions, choose **Watch → Custom → Releases** on GitHub. The
+[changelog](CHANGELOG.md) says what changed.
 
 Prayer times and zone changes do not need an update: the extension downloads them by itself.
 
