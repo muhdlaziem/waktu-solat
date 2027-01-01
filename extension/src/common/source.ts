@@ -9,7 +9,7 @@ import Soup from 'gi://Soup?version=3.0';
 
 import {isZoneCode} from '../shared/schema.ts';
 import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
-import {isCancelled, readCache, writeCache} from './cache.ts';
+import {deleteCache, isCancelled, readCache, writeCache} from './cache.ts';
 import type {Logger} from './cache.ts';
 import {fetchEsolatYear} from './esolat.ts';
 import {HttpError, sendJson} from './http.ts';
@@ -87,7 +87,7 @@ export class DataSource {
         cancellable: Gio.Cancellable
     ): Promise<T | null> {
         return this._cached(`${year}-${name}`, cancellable, () =>
-            this._fetchPublished<T>(`${year}/${name}`, cancellable)
+            this._fetchYearFile<T>(year, name, cancellable)
         );
     }
 
@@ -100,7 +100,7 @@ export class DataSource {
         cancellable: Gio.Cancellable,
         fetch: () => Promise<T | null>
     ): Promise<T | null> {
-        const cacheName = `${GLib.uri_escape_string(this._baseUrl(), null, false)}/${name}`;
+        const cacheName = this._cacheName(name);
         const cached = await readCache<T>(cacheName, this._logger, cancellable);
         if (cached && cached.ageSeconds < MAX_CACHE_AGE_SECONDS) return cached.data;
 
@@ -115,9 +115,46 @@ export class DataSource {
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
-        const file = await this._fetchPublished<ZoneYear>(`${year}/${zone}.json`, cancellable);
+        const file = await this._fetchYearFile<ZoneYear>(year, `${zone}.json`, cancellable);
         const valid = file?.zone === zone && file.year === year && Array.isArray(file.days);
         return valid ? file : null;
+    }
+
+    /**
+     * A published file of a year, always with the year's zone list: a zone code can move to
+     * another area within a year, and each cached file has an age of its own.
+     */
+    async _fetchYearFile<T>(
+        year: number,
+        name: string,
+        cancellable: Gio.Cancellable
+    ): Promise<T | null> {
+        const zoneList = this._fetchZoneList(year, cancellable);
+        if (name === 'zones.json') return (await zoneList) as T | null;
+        const [file] = await Promise.all([
+            this._fetchPublished<T>(`${year}/${name}`, cancellable),
+            zoneList,
+        ]);
+        return file;
+    }
+
+    /** Caches the published zone list. A changed list drops the year's other cached files. */
+    async _fetchZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[] | null> {
+        const zones = await this._fetchPublished<ZoneInfo[]>(`${year}/zones.json`, cancellable);
+        if (!zones) return null;
+        const cacheName = this._cacheName(`${year}-zones.json`);
+        const cached = await readCache<ZoneInfo[]>(cacheName, this._logger, cancellable);
+        if (cached && JSON.stringify(cached.data) !== JSON.stringify(zones)) {
+            const codes = cached.data.map(info => info.code).filter(isZoneCode);
+            const names = ['zones.geojson', ...codes.map(code => `${code}.json`)];
+            await Promise.all(
+                names.map(name =>
+                    deleteCache(this._cacheName(`${year}-${name}`), this._logger, cancellable)
+                )
+            );
+        }
+        await writeCache(cacheName, zones, this._logger, cancellable);
+        return zones;
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {
@@ -130,6 +167,10 @@ export class DataSource {
                 this._logger.warn(`Could not fetch ${url}: ${error}`);
             return null;
         }
+    }
+
+    _cacheName(name: string): string {
+        return `${GLib.uri_escape_string(this._baseUrl(), null, false)}/${name}`;
     }
 
     _baseUrl(): string {
