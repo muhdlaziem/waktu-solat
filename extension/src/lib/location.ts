@@ -10,8 +10,9 @@ import GLib from 'gi://GLib';
 import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
-import type {ZoneData} from '../common/zones.ts';
-import {zoneForFix, type IndexedZone} from '../shared/pip.ts';
+import type {IndexedZoneMap, ZoneData} from '../common/zones.ts';
+import {zoneArea} from '../shared/area.ts';
+import {zoneForFix} from '../shared/pip.ts';
 import {retryDelayMinutes} from '../shared/retry.ts';
 import {DETECT_TIMEOUT_SECONDS, isDetectPending, type DetectFailure} from '../shared/prayer.ts';
 import type {Position} from '../shared/schema.ts';
@@ -203,7 +204,7 @@ export class ZoneDetector {
     _client: LocationClient | null = null;
     /** The zone check in flight; disconnecting cancels it, so that it cannot set the zone later. */
     _checkCancellable: Gio.Cancellable | null = null;
-    _zones: {year: number; url: string; zones: IndexedZone[]} | null = null;
+    _zoneMap: (IndexedZoneMap & {year: number; url: string}) | null = null;
     _timeoutId = 0;
     _reconnectId = 0;
     _reconnectCount = 0;
@@ -243,7 +244,7 @@ export class ZoneDetector {
 
     /** Checks the current location again, with the zones loaded anew: a code may have moved. */
     recheck(): void {
-        this._zones = null;
+        this._zoneMap = null;
         const fix = this._client?.fix;
         if (fix) this._check(fix);
         else if (this.isFollowing()) this._sync();
@@ -330,7 +331,7 @@ export class ZoneDetector {
         this._checkCancellable = null;
         this._client?.destroy();
         this._client = null;
-        this._zones = null;
+        this._zoneMap = null;
     }
 
     /**
@@ -352,9 +353,13 @@ export class ZoneDetector {
         const cancellable = new Gio.Cancellable();
         this._checkCancellable = cancellable;
         try {
-            const zones = await this._zonesFor(malaysiaNow().get_year(), cancellable);
+            const year = malaysiaNow().get_year();
+            const {zones, polygons} = await this._zoneMapFor(year, cancellable);
             const current = this._settings.get_string('zone');
-            const code = zoneForFix(zones, fix.point, fix.accuracyKm, current);
+            const code = zoneForFix(polygons, fix.point, fix.accuracyKm, current);
+            const info = zones.find(zone => zone.code === code);
+            // Before zone, so that the scheduler can tell if the code has moved from this area.
+            if (info) this._settings.set_string('zone-area', zoneArea(year, info));
             if (code) this._settings.set_string('zone', code);
             // Before last-detected, which prefs watches.
             this._settings.set_boolean('detected-unpublished', code === null);
@@ -379,12 +384,11 @@ export class ZoneDetector {
     }
 
     /** The year's zones, kept while the client runs so that each fix does not load them again. */
-    async _zonesFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
+    async _zoneMapFor(year: number, cancellable: Gio.Cancellable): Promise<IndexedZoneMap> {
         const url = this._settings.get_string('data-base-url');
-        if (this._zones?.year === year && this._zones.url === url) return this._zones.zones;
-        const zones = await this._zoneData.getZones(year, cancellable);
-        this._zones = {year, url, zones};
-        return zones;
+        if (this._zoneMap?.year !== year || this._zoneMap.url !== url)
+            this._zoneMap = {...(await this._zoneData.getZoneMap(year, cancellable)), year, url};
+        return this._zoneMap;
     }
 
     /** Stores minus the time of the attempt, so that prefs can tell a failure from a success. */

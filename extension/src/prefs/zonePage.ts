@@ -14,6 +14,7 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
+import {zoneArea} from '../shared/area.ts';
 import {DETECT_TIMEOUT_SECONDS, isDetectPending, type DetectFailure} from '../shared/prayer.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
@@ -172,9 +173,10 @@ export class ZonePage extends Adw.PreferencesPage {
     }
 
     async _loadZones(zoneData: ZoneData): Promise<void> {
+        const year = malaysiaNow().get_year();
         let zones: ZoneInfo[];
         try {
-            zones = await zoneData.getZoneList(malaysiaNow().get_year(), this._cancellable);
+            zones = await zoneData.getZoneList(year, this._cancellable);
         } catch (error) {
             if (!isCancelled(error)) this._logger.error(`Could not load the zone list: ${error}`);
             return;
@@ -186,9 +188,11 @@ export class ZonePage extends Adw.PreferencesPage {
         );
         this._selectZone();
         this._zoneRow.connect('notify::selected', () => {
-            const code = this._codes[this._zoneRow.selected];
-            if (code && code !== this._settings.get_string('zone'))
-                this._settings.set_string('zone', code);
+            const info = zones[this._zoneRow.selected];
+            if (!info || info.code === this._settings.get_string('zone')) return;
+            // Before zone, so that the scheduler can tell if the code has moved from this area.
+            this._settings.set_string('zone-area', zoneArea(year, info));
+            this._settings.set_string('zone', info.code);
         });
     }
 

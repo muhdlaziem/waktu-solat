@@ -18,6 +18,12 @@ const USER_AGENT = 'waktu-solat-gnome-extension (+https://github.com/muhdlaziem/
 const REQUEST_TIMEOUT_SECONDS = 30;
 const MAX_CACHE_AGE_SECONDS = 7 * 24 * 60 * 60;
 
+/** A year's polygons and the zone list they were published with, cached as one file. */
+export interface ZoneMap {
+    zones: ZoneInfo[];
+    polygons: ZoneCollection;
+}
+
 /**
  * Prayer times and zone files, from a local cache refreshed weekly from the published data.
  * Every request takes the caller's cancellable; destroy() aborts the HTTP session.
@@ -88,10 +94,15 @@ export class DataSource {
         });
     }
 
-    getPolygons(year: number, cancellable: Gio.Cancellable): Promise<ZoneCollection | null> {
-        return this._cached(`${year}-zones.geojson`, cancellable, () =>
-            this._fetchYearFile<ZoneCollection>(year, 'zones.geojson', cancellable)
-        );
+    getZoneMap(year: number, cancellable: Gio.Cancellable): Promise<ZoneMap | null> {
+        return this._cached(`${year}-map.json`, cancellable, async () => {
+            const published = await this._fetchYearFile<ZoneCollection>(
+                year,
+                'zones.geojson',
+                cancellable
+            );
+            return published && {zones: published.zones, polygons: published.file};
+        });
     }
 
     /**
@@ -118,7 +129,8 @@ export class DataSource {
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
-        const file = await this._fetchYearFile<ZoneYear>(year, `${zone}.json`, cancellable);
+        const published = await this._fetchYearFile<ZoneYear>(year, `${zone}.json`, cancellable);
+        const file = published?.file;
         const valid = file?.zone === zone && file.year === year && Array.isArray(file.days);
         return valid ? file : null;
     }
@@ -131,14 +143,14 @@ export class DataSource {
         year: number,
         name: string,
         cancellable: Gio.Cancellable
-    ): Promise<T | null> {
+    ): Promise<{file: T; zones: ZoneInfo[]} | null> {
         const [file, zones] = await Promise.all([
             this._fetchPublished<T>(`${year}/${name}`, cancellable),
             this._fetchPublished<ZoneInfo[]>(`${year}/zones.json`, cancellable),
         ]);
         if (!file || !zones) return null;
         await this._saveZoneList(year, zones, cancellable);
-        return file;
+        return {file, zones};
     }
 
     /** A list that differs from the cached one also drops the year's other cached files. */
@@ -151,7 +163,7 @@ export class DataSource {
         const cached = await readCache<ZoneInfo[]>(cacheName, this._logger, cancellable);
         if (cached && JSON.stringify(cached.data) !== JSON.stringify(zones)) {
             const codes = cached.data.map(info => info.code).filter(isZoneCode);
-            const names = ['zones.geojson', ...codes.map(code => `${code}.json`)];
+            const names = ['map.json', ...codes.map(code => `${code}.json`)];
             await Promise.all(
                 names.map(name =>
                     deleteCache(this._cacheName(`${year}-${name}`), this._logger, cancellable)
