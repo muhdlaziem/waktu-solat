@@ -31,6 +31,10 @@ test('splitDescription keeps parenthesised lists together and tidies spaces', ()
         splitDescription('Daerah Rompin, (Mukim Rompin, Mukim Endau, Mukim Pontian)'),
         ['Daerah Rompin', '(Mukim Rompin, Mukim Endau, Mukim Pontian)']
     );
+    assert.deepEqual(splitDescription('Gunung Kinabalu Ketinggian 4,101 m, Ranau'), [
+        'Gunung Kinabalu Ketinggian 4,101 m',
+        'Ranau',
+    ]);
     assert.deepEqual(splitDescription('Kuala Kangsar, Sg. Siput , Ipoh'), [
         'Kuala Kangsar',
         'Sg. Siput',

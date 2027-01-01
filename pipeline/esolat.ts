@@ -59,15 +59,17 @@ async function requestJson(url: string, init: RequestInit = {}): Promise<RawEsol
     }
 }
 
-/** Splits "A, B (C, D), E" on the commas outside parentheses. */
+/** Splits "A, B (C, D), E 4,101 m" on the commas outside parentheses and numbers. */
 export function splitDescription(description: string): string[] {
     const parts: string[] = [];
     let depth = 0;
     let current = '';
-    for (const char of description) {
+    for (let i = 0; i < description.length; i++) {
+        const char = description[i];
+        const inNumber = /^\d,\d$/.test(description.slice(i - 1, i + 2));
         if (char === '(') depth++;
         else if (char === ')') depth--;
-        if (char === ',' && depth === 0) {
+        if (char === ',' && depth === 0 && !inNumber) {
             parts.push(current);
             current = '';
         } else {
