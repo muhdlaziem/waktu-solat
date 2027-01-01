@@ -10,7 +10,7 @@
     "verbatimModuleSyntax": true,
     "rewriteRelativeImportExtensions": true,
     "rootDir": "src",
-    "outDir": "../dist/waktu-solat@muhdlaziem",
+    "outDir": "../dist/waktu-solat@muhdlaziem.github.io",
     "sourceMap": false,
     "removeComments": false,
     "noEmitOnError": true,

@@ -55,7 +55,7 @@ extension/
       source.ts        # fetch chain: cache → Pages → stale cache → e-solat direct; Soup 3 async
       esolat.ts        # direct e-solat client (uses shared/normalize.ts)
       http.ts          # Soup 3 JSON request helper
-      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem/<escaped data URL>/<yyyy>-<zone>.json
+      cache.ts         # GLib.get_user_cache_dir()/waktu-solat@muhdlaziem.github.io/<escaped data URL>/<yyyy>-<zone>.json
       clock.ts         # current time in Malaysia (fixed UTC+8)
       zones.ts         # load zones.json + GeoJSON (uses shared/pip.ts)
     shared/            # pure TS, no Node or GJS APIs; also imported by pipeline/
@@ -75,7 +75,7 @@ extension/
   ambient.d.ts
   tsconfig.json
 po/                    # ms.po (Malay); build:ext compiles po/*.po into dist/.../locale/; pot refreshes it
-dist/waktu-solat@muhdlaziem/  # build output = what gets installed / packed (gitignored)
+dist/waktu-solat@muhdlaziem.github.io/  # build output = what gets installed / packed (gitignored)
 eslint.dist.config.js  # build:ext only: restores blank lines in dist/ (padding rules, --fix)
 package.json           # scripts: typecheck, test, lint, build, build:ext, build:locale, pipeline, zones, validate, pack, install-ext, sync-data, pot
 ```
@@ -185,12 +185,12 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 - Dev deps: `typescript` 6.0.x (typescript-eslint supports < 6.1; TS 7 lacks the API it needs), `@girs/gjs`, `@girs/gnome-shell` (pin to the installed GNOME major). No runtime deps.
 - `ambient.d.ts`: `import "@girs/gjs"; import "@girs/gjs/dom"; import "@girs/gnome-shell/ambient"; import "@girs/gnome-shell/extensions/global";` so normal `gi://` and `resource:///` import paths type-check.
-- `extension/tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `erasableSyntaxOnly`, `sourceMap` false, `removeComments` false, `rootDir` `extension/src`, `outDir` `dist/waktu-solat@muhdlaziem/` (shared/ compiles into `dist/.../shared/`, so the zip is self-contained).
+- `extension/tsconfig.json`: `module`/`moduleResolution` `NodeNext`, `target` `ES2022`, `strict`, `erasableSyntaxOnly`, `sourceMap` false, `removeComments` false, `rootDir` `extension/src`, `outDir` `dist/waktu-solat@muhdlaziem.github.io/` (shared/ compiles into `dist/.../shared/`, so the zip is self-contained).
 - Imports use `.ts` extensions in TS source (`import { x } from './lib/zones.ts'`) with `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`: Node's type stripping needs the real file name, and tsc rewrites them to `.js` in output.
 - **Plain `tsc` only.** No esbuild/rollup bundling, no minification, no decorators or other features that emit helper boilerplate. EGO requires TypeScript be transpiled to well-formatted JavaScript; reviewers read `dist/`, and bundled output has been rejected.
 - Run `prettier` over `dist/` after `tsc` as part of `build:ext` so output is consistently formatted (same config as the sources). tsc drops blank lines, so before prettier `eslint -c eslint.dist.config.js --fix dist` puts them back around classes, methods, top-level functions and imports.
 - GObject subclasses: register in a static block, `class X extends Y { static { GObject.registerClass({GTypeName: ...}, this); } }`, as gnome-shell-extensions 51 does. The wrapping form `GObject.registerClass({...}, class extends ...)` types the constructor from the parent's `_init`, so custom constructor arguments fail to typecheck. No decorator libraries.
-- `pack`: `npm run build`, then `gnome-extensions pack dist/waktu-solat@muhdlaziem --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --extra-source=locale --schema=...` → `dist/waktu-solat@muhdlaziem.shell-extension.zip`. `locale/` comes from `build:ext` (not `--podir`), so the zip holds exactly what the dev symlink runs. The zip has no `gschemas.compiled`; `gnome-extensions install` compiles it. Verify zip contents.
+- `pack`: `npm run build`, then `gnome-extensions pack dist/waktu-solat@muhdlaziem.github.io --extra-source=lib --extra-source=prefs --extra-source=common --extra-source=shared --extra-source=data --extra-source=locale --schema=...` → `dist/waktu-solat@muhdlaziem.github.io.shell-extension.zip`. `locale/` comes from `build:ext` (not `--podir`), so the zip holds exactly what the dev symlink runs. The zip has no `gschemas.compiled`; `gnome-extensions install` compiles it. Verify zip contents.
 
 ### Pipeline
 
@@ -317,7 +317,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 
 **metadata.json**
 - Keys: `uuid`, `name`, `description`, `shell-version`, `url`, `settings-schema`, `gettext-domain`. Nothing else unless needed.
-- `uuid`: `waktu-solat@muhdlaziem`. `name`: "Waktu Solat". `url`: https://github.com/muhdlaziem/waktu-solat.
+- `uuid`: `waktu-solat@muhdlaziem.github.io`. `name`: "Waktu Solat". `url`: https://github.com/muhdlaziem/waktu-solat.
 - No `version` (EGO-managed). No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones.
 - `url` → the GitHub repo.
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
@@ -341,11 +341,11 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 
 ### Dev loop
 
-- `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem` → `~/.local/share/gnome-shell/extensions/`.
+- `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem.github.io` → `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
 - Scripted check without touching the real session: point `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at scratch dirs (symlink the dist into `$XDG_DATA_HOME/gnome-shell/extensions/`), then `dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display <name> --virtual-monitor 1280x800`. A throwaway helper extension that sets `global.context.unsafe_mode = true` allows `org.gnome.Shell.Eval` and `org.gnome.Shell.Screenshot` over that private bus. Never enable unsafe mode in a real session.
 - The headless shell still uses the real system bus, where it registers as GeoClue's agent for your user and replaces the real Shell (geoclue keeps one agent per user). When it exits, GeoClue has no agent and every location request in the real session waits until it times out. Afterwards run `sudo systemctl restart geoclue`: the real Shell registers again when the service reappears.
-- Logs: `journalctl -f -o cat /usr/bin/gnome-shell | grep 'Waktu Solat'`; the prefs window logs to `/usr/bin/gjs` (it runs in `org.gnome.Shell.Extensions`). Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem`.
+- Logs: `journalctl -f -o cat /usr/bin/gnome-shell | grep 'Waktu Solat'`; the prefs window logs to `/usr/bin/gjs` (it runs in `org.gnome.Shell.Extensions`). Prefs: `gnome-extensions prefs waktu-solat@muhdlaziem.github.io`.
 - Pure logic lives in `extension/src/shared/` → `node --test tests/`. Anything touching GJS APIs stays outside shared/.
 
 ## Definition of done

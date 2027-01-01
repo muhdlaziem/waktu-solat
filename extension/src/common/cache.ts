@@ -14,7 +14,7 @@ Gio._promisify(Gio.File.prototype, 'make_directory_async');
 Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
 Gio._promisify(Gio.File.prototype, 'delete_async');
 
-const CACHE_DIR_NAME = 'waktu-solat@muhdlaziem';
+const CACHE_DIR_NAME = 'waktu-solat@muhdlaziem.github.io';
 
 /** The extension's logger (`getLogger()`), which prefixes each message with its name. */
 export type Logger = Pick<Console, 'warn' | 'error'>;

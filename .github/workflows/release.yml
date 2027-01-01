@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'extension/**'
+      - 'po/**'
+      - 'package*.json'
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches version-name
+        if: ${{ github.ref_type == 'tag' }}
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r '."version-name"' extension/static/metadata.json)"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      # gnome-shell has gnome-extensions, which packs the zip; gettext has msgfmt.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gnome-shell gettext
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # A draft, so that the notes are read before anyone can download the release.
+  release:
+    needs: build
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+      - run: gh release create "$GITHUB_REF_NAME" ./*.zip --draft --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
