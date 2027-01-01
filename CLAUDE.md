@@ -214,7 +214,7 @@ Attribution everywhere the polygons are published or bundled (`meta.json`, `pipe
 
 1. Local cache for `{zone, year}` exists and is < 7 days old → use it, no network.
 2. Pages `v1/{year}/{zone}.json`.
-3. Stale cache of any age, before e-solat: a cached year stays right, while e-solat's times have no zone list to show that a code has moved to another area.
+3. Stale cache of any age that covers the whole year, before e-solat: a cached year stays right, while e-solat's times have no zone list to show that a code has moved to another area.
 4. e-solat direct via `common/esolat.ts` (one duration POST + one month GET for the bearing, via `shared/normalize.ts`). A year that does not run from 1 January to 31 December counts as no data, so it is never cached. Skipped when Pages' `zones.json` for that year exists and leaves the zone out (retired): e-solat has nothing either, and every refresh (each enable, so each screen unlock) would ask it again.
 5. Nothing → panel shows "—", retry with backoff (1m, 5m, 15m, cap 1h).
 
@@ -230,7 +230,7 @@ Also refresh `v1/{year}/zones.json` + `zones.geojson` weekly into cache. Cached 
 - Zone retired (saved zone missing from the needed year's `zones.json`): while following the location (see GeoClue below), the current location is checked against that year's zones; otherwise (manual, or Location Services off) one notification opens prefs.
 - Zone's area changed (same code, other districts than `zone-area` has): its times stay on show. Whoever sets `zone` (the prefs list, detection) first stores the area that its own list gives the code: that list can be a week old, and the times that then arrive can be for the code's new area. Following, the location is checked again with the polygons loaded anew; otherwise one notification opens prefs. Within a year e-solat also rewords its list, so there only a list with no district in common counts.
 - Load GeoJSON lazily (auto-detect or prefs only), not at enable().
-- Prefs zone dropdown built from `zones.json` (cached → bundled).
+- Prefs zone dropdown built from `zones.json` (cached → bundled), and built again when `zone-area` changes: the Shell may have saved a newer list while the window is open.
 
 ### Location: GeoClue
 
