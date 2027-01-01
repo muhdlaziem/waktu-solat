@@ -12,6 +12,7 @@ Gio._promisify(Gio.File.prototype, 'load_contents_async');
 Gio._promisify(Gio.File.prototype, 'query_info_async');
 Gio._promisify(Gio.File.prototype, 'make_directory_async');
 Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
+Gio._promisify(Gio.File.prototype, 'delete_async');
 
 const CACHE_DIR_NAME = 'waktu-solat@muhdlaziem';
 
@@ -96,5 +97,20 @@ export async function writeCache(
     } catch (error) {
         if (isCancelled(error)) throw error;
         logger.warn(`Could not write cache file ${file.get_path()}: ${error}`);
+    }
+}
+
+export async function deleteCache(
+    name: string,
+    logger: Logger,
+    cancellable: Gio.Cancellable
+): Promise<void> {
+    const file = cacheDir().resolve_relative_path(name);
+    try {
+        await file.delete_async(GLib.PRIORITY_DEFAULT, cancellable);
+    } catch (error) {
+        if (isCancelled(error)) throw error;
+        if (!isIOError(error, Gio.IOErrorEnum.NOT_FOUND))
+            logger.warn(`Could not delete cache file ${file.get_path()}: ${error}`);
     }
 }

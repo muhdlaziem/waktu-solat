@@ -202,12 +202,15 @@ export class Scheduler {
 
     /**
      * Tells a user who picks their zone by hand, once, when its code starts to cover other
-     * districts. When following the location, the next detection sets the right zone instead.
+     * districts. When following the location, detection sets the right zone instead.
      */
     _checkArea(year: number, info: ZoneInfo): void {
         const seen = this._settings.get_string('zone-area');
         if (areaChanged(seen, year, info)) {
-            if (this._detector.isFollowing()) return;
+            if (this._detector.isFollowing()) {
+                this._detector.recheck();
+                return;
+            }
             this._notifier.notifyAreaChanged(info);
         }
         const area = zoneArea(year, info);

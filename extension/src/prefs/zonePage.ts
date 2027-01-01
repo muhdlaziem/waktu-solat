@@ -14,6 +14,7 @@ import {isCancelled} from '../common/cache.ts';
 import type {Logger} from '../common/cache.ts';
 import {malaysiaNow, unixNow} from '../common/clock.ts';
 import type {ZoneData} from '../common/zones.ts';
+import {zoneArea} from '../shared/area.ts';
 import {DETECT_TIMEOUT_SECONDS, isDetectPending, type DetectFailure} from '../shared/prayer.ts';
 import type {ZoneInfo} from '../shared/schema.ts';
 
@@ -51,6 +52,7 @@ export class ZonePage extends Adw.PreferencesPage {
 
     _settings: Gio.Settings;
     _locationSettings: Gio.Settings;
+    _zoneData: ZoneData;
     _logger: Logger;
     _settingsHandlerIds: number[];
     _locationHandlerId: number;
@@ -61,13 +63,15 @@ export class ZonePage extends Adw.PreferencesPage {
     _answerTimeoutId = 0;
     _zoneGroup: Adw.PreferencesGroup;
     _zoneRow: Adw.ComboRow;
-    _codes: string[] = [];
+    _zones: ZoneInfo[] = [];
+    _zonesYear = 0;
     _cancellable = new Gio.Cancellable();
 
     constructor(settings: Gio.Settings, zoneData: ZoneData, logger: Logger) {
         super({title: _('Zone'), icon_name: 'mark-location-symbolic'});
         this._settings = settings;
         this._locationSettings = new Gio.Settings({schema_id: 'org.gnome.system.location'});
+        this._zoneData = zoneData;
         this._logger = logger;
 
         const locationGroup = new Adw.PreferencesGroup({title: _('Location')});
@@ -107,12 +111,15 @@ export class ZonePage extends Adw.PreferencesPage {
             'sensitive',
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN
         );
+        this._zoneRow.connect('notify::selected', () => this._chooseZone());
         this._zoneGroup.add(this._zoneRow);
 
         this._settingsHandlerIds = [
             settings.connect('changed::last-detected', () => this._showLastDetected()),
             settings.connect('changed::detect-requested', () => this._showLastDetected()),
             settings.connect('changed::zone', () => this._selectZone()),
+            // Written by the Shell when a code has moved: it then has a newer zone list.
+            settings.connect('changed::zone-area', () => this._loadZones()),
             settings.connect('changed::auto-detect', () => this._selectZone()),
         ];
         this._locationHandlerId = this._locationSettings.connect('changed::enabled', () =>
@@ -120,7 +127,7 @@ export class ZonePage extends Adw.PreferencesPage {
         );
         this._showLocationServices();
         this._showLastDetected();
-        this._loadZones(zoneData);
+        this._loadZones();
     }
 
     destroy(): void {
@@ -171,32 +178,39 @@ export class ZonePage extends Adw.PreferencesPage {
         else this._detectRow.subtitle = formatTime(time);
     }
 
-    async _loadZones(zoneData: ZoneData): Promise<void> {
+    async _loadZones(): Promise<void> {
+        const year = malaysiaNow().get_year();
         let zones: ZoneInfo[];
         try {
-            zones = await zoneData.getZoneList(malaysiaNow().get_year(), this._cancellable);
+            zones = await this._zoneData.getZoneList(year, this._cancellable);
         } catch (error) {
             if (!isCancelled(error)) this._logger.error(`Could not load the zone list: ${error}`);
             return;
         }
 
-        this._codes = zones.map(zone => zone.code);
+        // A new model selects its first row, which must not choose that zone.
+        this._zones = [];
         this._zoneRow.model = Gtk.StringList.new(
             zones.map(zone => `${zone.code} · ${zone.stateName} · ${zone.districts.join(', ')}`)
         );
+        this._zones = zones;
+        this._zonesYear = year;
         this._selectZone();
-        this._zoneRow.connect('notify::selected', () => {
-            const code = this._codes[this._zoneRow.selected];
-            if (code && code !== this._settings.get_string('zone'))
-                this._settings.set_string('zone', code);
-        });
+    }
+
+    _chooseZone(): void {
+        const info = this._zones[this._zoneRow.selected];
+        if (!info || info.code === this._settings.get_string('zone')) return;
+        // Before zone, so that the scheduler can tell if the code has moved from this area.
+        this._settings.set_string('zone-area', zoneArea(this._zonesYear, info));
+        this._settings.set_string('zone', info.code);
     }
 
     _selectZone(): void {
         const zone = this._settings.get_string('zone');
-        const index = this._codes.indexOf(zone);
+        const index = this._zones.findIndex(info => info.code === zone);
         this._zoneRow.selected = index >= 0 ? index : Gtk.INVALID_LIST_POSITION;
-        if (index < 0 && this._codes.length > 0)
+        if (index < 0 && this._zones.length > 0)
             this._zoneGroup.description = _(
                 '%s has no prayer times this year; choose another zone.'
             ).format(zone);
