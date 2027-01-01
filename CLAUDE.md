@@ -322,7 +322,7 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Keys: `uuid`, `name`, `description`, `version-name`, `shell-version`, `url`, `settings-schema`, `gettext-domain`. Nothing else unless needed.
 - `uuid`: `waktu-solat@muhdlaziem.github.io`. `name`: "Waktu Solat". `url`: https://github.com/muhdlaziem/waktu-solat.
 - `version-name` is the release users see (`1.0.0`); the release tag is `v` + it. No `version`: EGO manages it, and Shell may upgrade or downgrade an extension that sets it.
-- No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones.
+- No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones; when it changes, update Requirements in both READMEs.
 - `url` → the GitHub repo.
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
 
@@ -355,7 +355,7 @@ The UUID names the install folder, so changing it after a release makes a second
 
 ### Dev loop
 
-- `npm run build:ext`, then symlink `dist/waktu-solat@muhdlaziem.github.io` → `~/.local/share/gnome-shell/extensions/`.
+- `npm run install-ext` builds `dist/` and links it into `~/.local/share/gnome-shell/extensions/`.
 - Nested shell: GNOME 45–48 `dbus-run-session -- gnome-shell --nested --wayland`; GNOME 49+ `gnome-shell --devkit`. Check `gnome-shell --version`.
 - Scripted check without touching the real session: point `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` at scratch dirs (symlink the dist into `$XDG_DATA_HOME/gnome-shell/extensions/`), then `dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display <name> --virtual-monitor 1280x800`. A throwaway helper extension that sets `global.context.unsafe_mode = true` allows `org.gnome.Shell.Eval` and `org.gnome.Shell.Screenshot` over that private bus. Never enable unsafe mode in a real session.
 - The headless shell still uses the real system bus, where it registers as GeoClue's agent for your user and replaces the real Shell (geoclue keeps one agent per user). When it exits, GeoClue has no agent and every location request in the real session waits until it times out. Afterwards run `sudo systemctl restart geoclue`: the real Shell registers again when the service reappears.
