@@ -241,8 +241,9 @@ export class ZoneDetector {
         );
     }
 
-    /** Checks the current location again, e.g. against a new year's zones. */
+    /** Checks the current location again, with the zones loaded anew: a code may have moved. */
     recheck(): void {
+        this._zones = null;
         const fix = this._client?.fix;
         if (fix) this._check(fix);
         else if (this.isFollowing()) this._sync();

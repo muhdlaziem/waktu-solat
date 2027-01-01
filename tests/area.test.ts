@@ -26,3 +26,9 @@ test('areaChanged ignores the same districts, another code and a first run', () 
 test('areaChanged ignores e-solat rewording its list within a year', () => {
     assert.equal(areaChanged(seen, 2026, zone('SGR02', 'K. Selangor', 'Sabak Bernam')), false);
 });
+
+test('areaChanged: a code given to other districts within a year', () => {
+    const kuching = zoneArea(2027, zone('SWK08', 'Kuching', 'Bau', 'Lundu', 'Sematan'));
+    assert.equal(areaChanged(kuching, 2027, zone('SWK08', 'Mukah', 'Dalat', 'Sibu')), true);
+    assert.equal(areaChanged(kuching, 2027, zone('SWK12', 'Siburan', 'Kuching', 'Bau')), false);
+});

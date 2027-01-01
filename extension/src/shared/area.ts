@@ -11,14 +11,13 @@ export function zoneArea(year: number, info: ZoneInfo): string {
 }
 
 /**
- * True when `seen`, a zoneArea, has the same code with other districts in another year. Within a
- * year only e-solat's wording changes.
+ * True when `seen`, a zoneArea, has the same code with other districts. Within a year e-solat also
+ * rewords its list, so there only a list with no district in common counts.
  */
 export function areaChanged(seen: string, year: number, info: ZoneInfo): boolean {
-    const [seenYear, seenCode] = seen.split(' ');
-    return (
-        seenCode === info.code &&
-        seenYear !== String(year) &&
-        seen !== zoneArea(Number(seenYear), info)
-    );
+    const [seenYear, seenCode, ...words] = seen.split(' ');
+    if (seenCode !== info.code) return false;
+    if (seenYear !== String(year)) return seen !== zoneArea(Number(seenYear), info);
+    const seenDistricts = words.join(' ').split(', ');
+    return !seenDistricts.some(district => info.districts.includes(district));
 }
