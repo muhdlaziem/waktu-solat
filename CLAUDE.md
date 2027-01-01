@@ -15,7 +15,7 @@ Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Sarawak 2027) s
 
 ```
 .github/workflows/publish-data.yml   # cron + workflow_dispatch → build → deploy Pages
-.github/workflows/release.yml        # PRs touching the extension → test + pack; tag v* → draft release with the zip
+.github/workflows/release.yml        # every PR → lint, test, pack; tag v* → draft release with the zip
 README.md, README.ms.md              # for users, in English and Malay; change both together
 docs/screenshots/                    # README images: headless Shell at 2x, default zone WLY01
 pipeline/

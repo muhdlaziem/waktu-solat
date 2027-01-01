@@ -6,11 +6,6 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    paths:
-      - 'extension/**'
-      - 'po/**'
-      - 'package*.json'
-      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
