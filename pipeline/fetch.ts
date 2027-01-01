@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Fetches prayer times for every zone (or one, with --zone) for this year and, from October,
-// next year (or one year, with --year) from e-solat, applies pipeline/corrections.json, and writes the v1 files into site/v1/.
+// Fetches prayer times from e-solat for every zone (or one, with --zone) and every year due (or
+// one, with --year), applies pipeline/corrections.json, and writes the v1 files into site/v1/.
 
 import {parseArgs} from 'node:util';
 

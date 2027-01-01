@@ -54,16 +54,9 @@ The workflow fails with the difference (`--force` does not skip this check). The
 4. Copy `.cache/esolat-zones.json` over `zones/esolat-zones.json` in the same commit.
 5. Run `npm run zones && npm run validate`.
 
-### 2027: Selangor and Sarawak
-
-Both states changed zones on 1 January 2027 and reused codes for other areas:
-
-- **Selangor:** 3 zones became 9, one per district. e-solat's times for each code equal that
-  district's 2027 timetable from the Selangor Mufti's department
-  (<https://www.muftiselangor.gov.my/takwim-solat/>) on every day.
-- **Sarawak:** 9 zones became 12; SWK08 was Kuching and is now Sibu and Mukah. The new zones are
-  SWK01 (Bario, Ba'kelalan), SWK04 (Belaga) and SWK07 (Kapit). Every other new code has the 2027
-  times of the old code for its area on every day, except Miri's, which moved by up to 2 minutes.
+On 1 January 2027 Selangor (3 zones to 9) and Sarawak (9 to 12) reused old codes for other areas:
+SWK08 was Kuching and is now Sibu. Compare the new times with the published ones before remapping;
+a place whose area did not change keeps its times under its new code.
 
 ## Corrections (`corrections.json`)
 

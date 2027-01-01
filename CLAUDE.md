@@ -140,7 +140,7 @@ Gotchas:
 - `bearing` is HTML-entity encoded → decode.
 - `status` other than `"OK!"` or `"NO_RECORD!"` → failure.
 - Be polite: sequential requests, ~1–2s delay between zones, retry with backoff (3 attempts), descriptive User-Agent with repo URL.
-- JAKIM publishes the next year around Oct–Dec. Pipeline fetches the current year and, from October (Malaysia time), next year if available; missing next year is not an error. Before October e-solat can hold a half-loaded next year: in January 2027 it answered HTTP 500 for Terengganu's 2028, which failed the whole run.
+- JAKIM publishes the next year around Oct–Dec. Pipeline fetches the current year and, from October (Malaysia time), next year if available; missing next year is not an error.
 
 ### Validation (fail the workflow, don't publish bad data)
 
