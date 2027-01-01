@@ -1,21 +1,123 @@
 # Waktu Solat
 
-GNOME Shell extension showing Malaysian prayer times in the top bar: the next prayer with a
-countdown, the day's schedule in the menu, and a notification at each prayer time. The zone is
-detected from your location or chosen by hand.
+[Bahasa Melayu](README.ms.md)
 
-Prayer times come from a static copy published on this project's GitHub Pages, refreshed weekly
-from JAKIM e-solat. If Pages is unreachable, the extension uses its saved copy, or asks
-e-solat.gov.my directly when it has none.
+Malaysian prayer times in the GNOME top bar, from JAKIM e-solat.
 
-This is a work in progress; see `CLAUDE.md` for the design.
+<img src="docs/screenshots/menu.png" width="292" alt="Top bar showing “Dhuhr in 5h 54m”, with the menu open on the day's prayer times for Kuala Lumpur">
 
-## Data
+- The next prayer and the time left, always in the top bar.
+- The day's times, the Hijri date and the qibla in the menu.
+- A notification at each prayer time, and a reminder up to 60 minutes before if you want one.
+- A sound at prayer times if you want one, with your own audio file for each prayer.
+- All of JAKIM's zones. Choose yours, or let it follow your location.
+- Works offline once the year's times are saved.
+- English and Malay.
+
+## Requirements
+
+GNOME 51, as in Ubuntu 26.10 and Fedora 45. Check yours with `gnome-shell --version`. GNOME 50
+(Ubuntu 26.04 LTS, Fedora 44) is not supported yet.
+
+## Install
+
+1. Download and install the latest release:
+
+   ```sh
+   curl -fLO https://github.com/muhdlaziem/waktu-solat/releases/latest/download/waktu-solat@muhdlaziem.github.io.shell-extension.zip
+   gnome-extensions install --force waktu-solat@muhdlaziem.github.io.shell-extension.zip
+   ```
+
+2. Log out and log in again, so that GNOME finds it.
+3. Turn it on:
+
+   ```sh
+   gnome-extensions enable waktu-solat@muhdlaziem.github.io
+   ```
+
+## Choose your zone
+
+It starts with Kuala Lumpur (WLY01). Click the prayer time in the top bar, then **Settings**.
+
+<img src="docs/screenshots/zone.png" width="560" alt="The Zone page of the settings, with automatic detection and the zone list">
+
+- **By hand:** pick your zone from the list. You can search it by district.
+- **Automatically:** turn on **Detect Zone Automatically**. Location Services must be on too
+  (GNOME Settings → Privacy & Security → Location).
+
+If it says your location is only approximate, GNOME could not find you precisely enough to tell
+the zone. Choose it by hand.
+
+The **General** page has the top bar, notification and sound options.
+
+<img src="docs/screenshots/general.png" width="560" alt="The General page of the settings, with prayer, top bar, notification and data options">
+
+## Update or remove
+
+The extension does not update itself. To update, repeat the install commands, then log out and log
+in again. To hear about new versions, choose **Watch → Custom → Releases** on GitHub.
+
+Prayer times and zone changes do not need an update: the extension downloads them by itself.
+
+To remove it:
+
+```sh
+gnome-extensions uninstall waktu-solat@muhdlaziem.github.io
+```
+
+## Privacy
+
+- No tracking and no analytics.
+- It downloads prayer times from this project's GitHub Pages, a copy of JAKIM e-solat refreshed
+  every week. If it can't, and has no saved copy, it asks e-solat.gov.my directly. Like any website,
+  these servers see your IP address and the zone you ask for.
+- Your location is matched to a zone on your computer, and the extension sends it nowhere. To find
+  it, GNOME's location service may send the Wi-Fi networks near you to the provider your system is
+  set to use. It is used only when you turn on detection or press **Detect Now**.
+
+## Problems
+
+Look for messages from the extension:
+
+```sh
+journalctl -b -o cat /usr/bin/gnome-shell | grep 'Waktu Solat'
+```
+
+Then [open an issue](https://github.com/muhdlaziem/waktu-solat/issues) with those messages, if
+any, your GNOME version and your zone.
+
+## Build it yourself
+
+If you would rather not use the release, you can build the same zip. You need:
+
+- git and gettext: `sudo apt install git gettext` or `sudo dnf install git gettext`
+- [Node.js](https://nodejs.org/) 26 or newer (Ubuntu 26.10's own package is older)
+
+```sh
+git clone https://github.com/muhdlaziem/waktu-solat.git
+cd waktu-solat
+npm ci
+npm run pack
+gnome-extensions install --force dist/waktu-solat@muhdlaziem.github.io.shell-extension.zip
+```
+
+Log out and log in again, then turn it on as above. The extension no longer needs the folder, but if
+you keep it, you can update with `git pull` and the last three commands.
+
+### Development
+
+`npm run install-ext` builds the extension and links GNOME to this folder's `dist/`, so the folder
+must stay. Log out and log in again to run a new build. `CLAUDE.md` describes the design, and
+`pipeline/README.md` the data.
+
+## Data and licence
 
 - Prayer times: JAKIM e-solat (e-solat.gov.my).
 - Zone boundaries: Department of Statistics Malaysia (DOSM), Open Data Licence; geoBoundaries
-  (CC BY 4.0). This project is not affiliated with or endorsed by JAKIM or DOSM.
+  (CC BY 4.0).
+- This project is not affiliated with or endorsed by JAKIM or DOSM.
 
-## License
+The code was written with AI help. It is not on extensions.gnome.org for now, as its rules do not
+accept AI-generated extensions.
 
-GPL-2.0-or-later. See `LICENSE`.
+Licensed under GPL-2.0-or-later. See `LICENSE`.

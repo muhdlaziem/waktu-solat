@@ -15,6 +15,9 @@ Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Sarawak 2027) s
 
 ```
 .github/workflows/publish-data.yml   # cron + workflow_dispatch → build → deploy Pages
+.github/workflows/release.yml        # PRs touching the extension → test + pack; tag v* → draft release with the zip
+README.md, README.ms.md              # for users, in English and Malay; change both together
+docs/screenshots/                    # README images: headless Shell at 2x, default zone WLY01
 pipeline/
   esolat.ts            # Node client: zone-list scrape, duration POST, month GET (bearing)
   fetch.ts             # fetch all zones (or --zone/--year) → site/
@@ -316,9 +319,10 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Logging: through the extension's logger, `this.getLogger()` in `extension.ts` and `prefs.ts`, passed to the classes that log; it prefixes each message with `[Waktu Solat]`. `warn`/`error` for real failures only. No info logs in normal operation, nothing per tick.
 
 **metadata.json**
-- Keys: `uuid`, `name`, `description`, `shell-version`, `url`, `settings-schema`, `gettext-domain`. Nothing else unless needed.
+- Keys: `uuid`, `name`, `description`, `version-name`, `shell-version`, `url`, `settings-schema`, `gettext-domain`. Nothing else unless needed.
 - `uuid`: `waktu-solat@muhdlaziem.github.io`. `name`: "Waktu Solat". `url`: https://github.com/muhdlaziem/waktu-solat.
-- No `version` (EGO-managed). No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones.
+- `version-name` is the release users see (`1.0.0`); the release tag is `v` + it. No `version`: EGO manages it, and Shell may upgrade or downgrade an extension that sets it.
+- No `session-modes` (user mode only). `shell-version` lists only stable versions actually tested, never future ones.
 - `url` → the GitHub repo.
 - `description` states that it fetches prayer times over the network from the project's GitHub Pages and falls back to e-solat.gov.my.
 
@@ -338,6 +342,16 @@ Sources: EGO Review Guidelines and gjs.guide Best Practices (see References). `d
 - Keep `removeComments: false` in tsconfig so it survives compilation.
 - Only the owner removes it, file by file, after reviewing and understanding that file. Never remove it yourself. A leftover notice gets the submission flagged.
 - Code must look like a careful human wrote it: no boilerplate, no speculative abstractions, no imaginary APIs. Verify every Shell/GJS API against the installed version before using it.
+
+### Releases
+
+Users install from GitHub Releases; the extension is not on EGO.
+
+1. Bump `version-name` in `metadata.json` in a PR, and squash-merge it.
+2. Tag that commit on `main` and push the tag: `git tag v1.0.0 && git push origin v1.0.0`. `release.yml` stops if the tag and `version-name` differ.
+3. Edit the notes of the draft release, then publish it. The READMEs link to the latest release's zip by name, so never rename the zip.
+
+The UUID names the install folder, so changing it after a release makes a second extension that users must install by hand.
 
 ### Dev loop
 
