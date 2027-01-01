@@ -30,20 +30,38 @@
     "mukims": ["MUKIM RELAI"]
   },
   {
-    "district": "Sarawak|Subis",
-    "code": "SWK03",
-    "name": "Suai",
-    "mukims": ["SUAI LAND DISTRICT", "SUAI TOWN DISTRICT"]
+    "district": "Sarawak|Miri",
+    "code": "SWK01",
+    "name": "Bario",
+    "islandsAt": [[115.479, 3.735]]
+  },
+  {
+    "district": "Sarawak|Lawas",
+    "code": "SWK01",
+    "name": "Ba'kelalan",
+    "mukims": ["BA'KELALAN LAND DISTRICT"]
+  },
+  {
+    "district": "Sarawak|Lawas",
+    "code": "SWK02",
+    "name": "Merapok",
+    "mukims": ["MERAPOK LAND DISTRICT", "MERAPOK TOWN DISTRICT"]
+  },
+  {
+    "district": "Sarawak|Bukit Mabong",
+    "code": "SWK04",
+    "name": "Long Busang",
+    "mukims": ["BALUI LAND DISTRICT", "KUMBONG LAND DISTRICT"]
   },
   {
     "district": "Sarawak|Pusa",
-    "code": "SWK07",
+    "code": "SWK11",
     "name": "Meludam",
     "mukims": ["MALUDAM TOWN DISTRICT"]
   },
   {
     "district": "Sarawak|Matu",
-    "code": "SWK04",
+    "code": "SWK08",
     "name": "Igan",
     "mukims": ["IGAN TOWN DISTRICT"]
   }
