@@ -41,24 +41,25 @@ export class DataSource {
     }
 
     /**
-     * The published file. When Pages has none, e-solat, unless Pages' zone list for the year
-     * leaves the zone out: then e-solat has nothing either, and asking on every refresh is
-     * wasted load on it.
+     * The published file, or a cached one of any age. With neither, e-solat, which comes last
+     * because its times have no zone list to show that the code has moved to another area. It is
+     * not asked when Pages' zone list for the year leaves the zone out: then e-solat has nothing
+     * either, and asking on every refresh is wasted load on it.
      *
      * Null for anything but a zone code. Codes come from published data (auto-detect, the
      * prefs list) and become a cache file name and a URL path.
      */
-    getZoneYear(
+    async getZoneYear(
         zone: string,
         year: number,
         cancellable: Gio.Cancellable
     ): Promise<ZoneYear | null> {
-        if (!isZoneCode(zone)) return Promise.resolve(null);
-        return this._cached(`${year}-${zone}.json`, cancellable, async () => {
-            const published = await this._fetchPublishedZoneYear(zone, year, cancellable);
-            if (published || (await this.isRetired(zone, year, cancellable))) return published;
-            return this._fetchFromEsolat(zone, year, cancellable);
-        });
+        if (!isZoneCode(zone)) return null;
+        const published = await this.getPublishedZoneYear(zone, year, cancellable);
+        if (published || (await this.isRetired(zone, year, cancellable))) return published;
+        return this._cached(`${year}-${zone}.json`, cancellable, () =>
+            this._fetchFromEsolat(zone, year, cancellable)
+        );
     }
 
     /** Cache and Pages only, for prefetching a year that may not be published yet. */
