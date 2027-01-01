@@ -7,6 +7,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
+import {coversYear} from '../shared/normalize.ts';
 import {isZoneCode} from '../shared/schema.ts';
 import type {ZoneCollection, ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import {deleteCache, isCancelled, readCache, writeCache} from './cache.ts';
@@ -47,10 +48,10 @@ export class DataSource {
     }
 
     /**
-     * The published file, or a cached one of any age. With neither, e-solat, which comes last
-     * because its times have no zone list to show that the code has moved to another area. It is
-     * not asked when Pages' zone list for the year leaves the zone out: then e-solat has nothing
-     * either, and asking on every refresh is wasted load on it.
+     * The published file, or a cached one of any age. With neither for the whole year, e-solat,
+     * which comes last because its times have no zone list to show that the code has moved to
+     * another area. It is not asked when Pages' zone list for the year leaves the zone out: then
+     * e-solat has nothing either, and asking on every refresh is wasted load on it.
      *
      * Null for anything but a zone code. Codes come from published data (auto-detect, the
      * prefs list) and become a cache file name and a URL path.
@@ -62,7 +63,8 @@ export class DataSource {
     ): Promise<ZoneYear | null> {
         if (!isZoneCode(zone)) return null;
         const published = await this.getPublishedZoneYear(zone, year, cancellable);
-        if (published || (await this.isRetired(zone, year, cancellable))) return published;
+        if (published && coversYear(published.days, year)) return published;
+        if (await this.isRetired(zone, year, cancellable)) return published;
         return this._cached(`${year}-${zone}.json`, cancellable, () =>
             this._fetchFromEsolat(zone, year, cancellable)
         );
