@@ -28,3 +28,13 @@ export function currentMytYear(now = new Date()): number {
     const format = new Intl.DateTimeFormat('en', {timeZone: 'Asia/Kuala_Lumpur', year: 'numeric'});
     return Number(format.format(now));
 }
+
+/**
+ * This year and, from October, when JAKIM starts to publish it, next year. Before that e-solat can
+ * hold half of it: in January 2027 it answered HTTP 500 for Terengganu's 2028.
+ */
+export function yearsToFetch(now = new Date()): number[] {
+    const format = new Intl.DateTimeFormat('en', {timeZone: 'Asia/Kuala_Lumpur', month: 'numeric'});
+    const year = currentMytYear(now);
+    return Number(format.format(now)) >= 10 ? [year, year + 1] : [year];
+}

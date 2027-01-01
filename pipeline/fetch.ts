@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Fetches prayer times for every zone (or one, with --zone) for this year and next year
-// from e-solat, applies pipeline/corrections.json, and writes the v1 files into site/v1/.
+// Fetches prayer times for every zone (or one, with --zone) for this year and, from October,
+// next year (or one year, with --year) from e-solat, applies pipeline/corrections.json, and writes the v1 files into site/v1/.
 
 import {parseArgs} from 'node:util';
 
@@ -17,6 +17,7 @@ import {
     readJson,
     SITE_V1_DIR,
     writeJson,
+    yearsToFetch,
     ZONES_DATA_DIR,
 } from './files.ts';
 
@@ -62,7 +63,7 @@ function toZoneInfo(zone: EsolatZone): ZoneInfo {
 async function main(): Promise<void> {
     const {values} = parseArgs({options: {zone: {type: 'string'}, year: {type: 'string'}}});
     const thisYear = currentMytYear();
-    const years = values.year ? [Number(values.year)] : [thisYear, thisYear + 1];
+    const years = values.year ? [Number(values.year)] : yearsToFetch();
     const corrections = await readJson<Correction[]>(CORRECTIONS_FILE);
     const past = corrections.filter(fix => Number(fix.date.slice(0, 4)) < thisYear);
     if (past.length > 0) {
