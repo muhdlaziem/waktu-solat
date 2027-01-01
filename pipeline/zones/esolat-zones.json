@@ -167,107 +167,152 @@
   {
     "code": "SBH01",
     "stateName": "Sabah",
-    "description": "Bahagian Sandakan (Timur), Bukit Garam, Semawang, Temanggong, Tambisan, Bandar Sandakan, Sukau"
+    "description": "Bahagian Sandakan (Timur), Tomanggong, Sukau, Bandar Sandakan, Samawang, Kota Kinabatangan, Bukit Garam"
   },
   {
     "code": "SBH02",
     "stateName": "Sabah",
-    "description": "Beluran, Telupid, Pinangah, Terusan, Kuamut, Bahagian Sandakan (Barat)"
+    "description": "Bahagian Sandakan (Barat), Terusan, Beluran, Kuamut, Jambongan, Paitan, Telupid, Tongod, Pinangah"
   },
   {
     "code": "SBH03",
     "stateName": "Sabah",
-    "description": "Lahad Datu, Silabukan, Kunak, Sahabat, Semporna, Tungku, Bahagian Tawau (Timur)"
+    "description": "Bahagian Tawau (Timur), Tambisan, Sahabat, Tungku, Semporna, Silabukan, Kunak, Lahad Datu"
   },
   {
     "code": "SBH04",
     "stateName": "Sabah",
-    "description": "Bandar Tawau, Balong, Merotai, Kalabakan, Bahagian Tawau (Barat)"
+    "description": "Bahagian Tawau (Barat), Balung, Bandar Tawau, Pulau Sebatik, Merotai, Kalabakan"
   },
   {
     "code": "SBH05",
     "stateName": "Sabah",
-    "description": "Kudat, Kota Marudu, Pitas, Pulau Banggi, Bahagian Kudat"
+    "description": "Bahagian Kudat, Pulau Banggi, Pitas, Kota Marudu, Matunggong, Kudat"
   },
   {
     "code": "SBH06",
     "stateName": "Sabah",
-    "description": "Gunung Kinabalu"
+    "description": "Gunung Kinabalu Ketinggian 4,101 m"
   },
   {
     "code": "SBH07",
     "stateName": "Sabah",
-    "description": "Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan, Bahagian Pantai Barat"
+    "description": "Bahagian Pantai Barat, Ranau, Kota Belud, Tuaran, Tamparuli, Kota Kinabalu, Putatan, Penampang, Papar"
   },
   {
     "code": "SBH08",
     "stateName": "Sabah",
-    "description": "Pensiangan, Keningau, Tambunan, Nabawan, Bahagian Pendalaman (Atas)"
+    "description": "Bahagian Pendalaman (Atas), Pensiangan, Nabawan, Sook, Sepulut, Tambunan, Keningau"
   },
   {
     "code": "SBH09",
     "stateName": "Sabah",
-    "description": "Beaufort, Kuala Penyu, Sipitang, Tenom, Long Pasia, Membakut, Weston, Bahagian Pendalaman (Bawah)"
+    "description": "Bahagian Pendalaman (Bawah), Tenom, Long Pa Sia, Membakut, Beaufort, Kuala Penyu, Weston, Menumbok, Sipitang"
   },
   {
     "code": "SGR01",
     "stateName": "Selangor",
-    "description": "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, S.Alam"
+    "description": "Hulu Selangor"
   },
   {
     "code": "SGR02",
     "stateName": "Selangor",
-    "description": "Kuala Selangor, Sabak Bernam"
+    "description": "Gombak"
   },
   {
     "code": "SGR03",
     "stateName": "Selangor",
-    "description": "Klang, Kuala Langat"
+    "description": "Petaling"
+  },
+  {
+    "code": "SGR04",
+    "stateName": "Selangor",
+    "description": "Hulu Langat"
+  },
+  {
+    "code": "SGR05",
+    "stateName": "Selangor",
+    "description": "Sepang"
+  },
+  {
+    "code": "SGR06",
+    "stateName": "Selangor",
+    "description": "Sabak Bernam"
+  },
+  {
+    "code": "SGR07",
+    "stateName": "Selangor",
+    "description": "Kuala Selangor"
+  },
+  {
+    "code": "SGR08",
+    "stateName": "Selangor",
+    "description": "Klang"
+  },
+  {
+    "code": "SGR09",
+    "stateName": "Selangor",
+    "description": "Kuala Langat"
   },
   {
     "code": "SWK01",
     "stateName": "Sarawak",
-    "description": "Limbang, Lawas, Sundar, Trusan"
+    "description": "Bario, Ba'kelalan"
   },
   {
     "code": "SWK02",
     "stateName": "Sarawak",
-    "description": "Miri, Niah, Bekenu, Sibuti, Marudi"
+    "description": "Merapok"
   },
   {
     "code": "SWK03",
     "stateName": "Sarawak",
-    "description": "Pandan, Belaga, Suai, Tatau, Sebauh, Bintulu"
+    "description": "Lawas, Sundar, Trusan, Limbang, Nanga Mendamit"
   },
   {
     "code": "SWK04",
     "stateName": "Sarawak",
-    "description": "Sibu, Mukah, Dalat, Song, Igan, Oya, Balingian, Kanowit, Kapit"
+    "description": "Sungai Asap, Long Murum, Long Busang, Belaga"
   },
   {
     "code": "SWK05",
     "stateName": "Sarawak",
-    "description": "Sarikei, Matu, Julau, Rajang, Daro, Bintangor, Belawai"
+    "description": "Miri, Bekenu, Sibuti, Marudi, Mulu, Subis, Beluru, Tinjar, Telang Usan, Long Lama, Long Bedian, Niah, Suai"
   },
   {
     "code": "SWK06",
     "stateName": "Sarawak",
-    "description": "Lubok Antu, Sri Aman, Roban, Debak, Kabong, Lingga, Engkelili, Betong, Spaoh, Pusa, Saratok"
+    "description": "Sebauh, Pandan, Bintulu, Tatau"
   },
   {
     "code": "SWK07",
     "stateName": "Sarawak",
-    "description": "Serian, Simunjan, Samarahan, Sebuyau, Meludam"
+    "description": "Bukit Mabong, Nanga Merit, Kapit, Song"
   },
   {
     "code": "SWK08",
     "stateName": "Sarawak",
-    "description": "Kuching, Bau, Lundu, Sematan"
+    "description": "Balingian, Mukah, Oya, Dalat, Igan, Selangau, Kanowit, Sibu"
   },
   {
     "code": "SWK09",
     "stateName": "Sarawak",
-    "description": "Zon Khas (Kampung Patarikan)"
+    "description": "Matu, Daro, Julau, Bintangor, Pakan, Meradong, Sarikei, Tanjung Manis, Belawai, Rajang"
+  },
+  {
+    "code": "SWK10",
+    "stateName": "Sarawak",
+    "description": "Kabong, Roban, Saratok, Nanga Budu, Pusa, Debak, Spaoh, Betong, Lubok Antu, Engkilili, Sri Aman, Lingga, Pantu"
+  },
+  {
+    "code": "SWK11",
+    "stateName": "Sarawak",
+    "description": "Maludam, Sebuyau, Simunjan, Gedong, Tebedu, Balai Ringin, Serian, Sadong Jaya, Asajaya, Samarahan"
+  },
+  {
+    "code": "SWK12",
+    "stateName": "Sarawak",
+    "description": "Siburan, Padawan, Bau, Kuching, Lundu, Sematan"
   },
   {
     "code": "TRG01",

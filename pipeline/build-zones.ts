@@ -229,14 +229,18 @@ function specialCutter(zone: SpecialZone): CutterSpec {
     };
 }
 
-/** Unions each cutter, clips it to its host area, erases it from the districts, then adds it. */
+/**
+ * Unions each cutter, clips it to its host area, erases it from the districts, then adds it.
+ * DOSM and geoBoundaries draw the same border differently: remove-slivers drops the strips of
+ * the district left along it, and findZone gives those places to the nearest zone.
+ */
 function cutCommands(specs: CutterSpec[]): string[] {
     return specs.flatMap(({host}, id) => [
         `-filter 'cut_id === ${id}' target=cutters + name=cut_${id}`,
         `-dissolve2 cut_id copy-fields=key,name,state,jakim_code target=cut_${id}`,
         `-filter '${host}' target=districts + name=host_${id}`,
         `-clip target=cut_${id} source=host_${id}`,
-        `-erase target=districts source=cut_${id}`,
+        `-erase target=districts source=cut_${id} remove-slivers`,
         `-merge-layers target=districts,cut_${id} force name=districts`,
     ]);
 }

@@ -59,23 +59,12 @@ async function requestJson(url: string, init: RequestInit = {}): Promise<RawEsol
     }
 }
 
-/** Splits "A, B (C, D), E" on the commas outside parentheses. */
+/** Splits "A, B (C, D), E 4,101 m" on the commas outside parentheses and numbers. */
 export function splitDescription(description: string): string[] {
-    const parts: string[] = [];
-    let depth = 0;
-    let current = '';
-    for (const char of description) {
-        if (char === '(') depth++;
-        else if (char === ')') depth--;
-        if (char === ',' && depth === 0) {
-            parts.push(current);
-            current = '';
-        } else {
-            current += char;
-        }
-    }
-    parts.push(current);
-    return parts.map(part => part.replace(/\s+/g, ' ').trim()).filter(part => part !== '');
+    return description
+        .split(/,(?!\d)(?![^(]*\))/)
+        .map(part => part.replace(/\s+/g, ' ').trim())
+        .filter(part => part !== '');
 }
 
 /** Reads the zone dropdown (`<select id="inputzone">`) of e-solat's home page. */

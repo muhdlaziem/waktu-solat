@@ -1,15 +1,1 @@
-{
-  "2027": {
-    "zones": [
-      {"code": "SGR01", "stateName": "Selangor", "description": "Hulu Selangor"},
-      {"code": "SGR02", "stateName": "Selangor", "description": "Gombak"},
-      {"code": "SGR03", "stateName": "Selangor", "description": "Petaling"},
-      {"code": "SGR04", "stateName": "Selangor", "description": "Hulu Langat"},
-      {"code": "SGR05", "stateName": "Selangor", "description": "Sepang"},
-      {"code": "SGR06", "stateName": "Selangor", "description": "Sabak Bernam"},
-      {"code": "SGR07", "stateName": "Selangor", "description": "Kuala Selangor"},
-      {"code": "SGR08", "stateName": "Selangor", "description": "Klang"},
-      {"code": "SGR09", "stateName": "Selangor", "description": "Kuala Langat"}
-    ]
-  }
-}
+{}

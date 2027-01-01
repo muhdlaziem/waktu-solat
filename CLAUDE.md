@@ -9,7 +9,7 @@ Two components in one repo:
 
 Language: **TypeScript everywhere**. Extension compiled with plain `tsc` (no bundler) to readable ESM JS; pipeline runs on Node with native type stripping. See "TypeScript" below.
 
-Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Selangor 2027) ship as a commit, not an EGO release (EGO updates wait for manual review). Same pattern as mptwaktusolat/api-waktusolat-x (yearly batch import from e-solat, serve own copy), minus the server.
+Rationale: users never hit JAKIM directly; data/zone fixes (e.g. Sarawak 2027) ship as a commit, not an EGO release (EGO updates wait for manual review). Same pattern as mptwaktusolat/api-waktusolat-x (yearly batch import from e-solat, serve own copy), minus the server.
 
 ## Repo layout
 
@@ -29,7 +29,7 @@ pipeline/
   zones/               # our zone data, hand-maintained (see "Zones GeoJSON")
     sources.json       # pinned upstream URLs + sha256
     districts.json     # "STATE|District" → jakim_code (base mapping)
-    overrides.json     # per-year districts and zones, e.g. Selangor 2027; null = pending
+    overrides.json     # per-year districts and zones; null = pending
     splits.json        # zones that cut a district (mukims, islands)
     special.json       # special zones (summits, hill resorts) as centre + radius
     esolat-zones.json  # snapshot of e-solat's zone list, for drift detection
@@ -133,14 +133,14 @@ datestart=2026-01-01&dateend=2026-12-31
 - The duration response has no `bearing`; fetch it with one `period=month` GET per zone. Some zones have no `bearing` in the month response either.
 - No data for the range → `{"prayerTime": {"data": ["No data available for the current request"]}, "status": "NO_RECORD!", ...}` (`prayerTime` is an object here, not an array). For next year this is normal, not an error.
 
-Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SGR01' ...>SGR01 - Gombak, Petaling, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description. The dropdown has no year and can lag behind the zones the API already serves for next year; `zones` in `overrides.json` replaces a state's zones for such a year.
+Zone list: e-solat has no zone API. Scrape `<select id="inputzone">` on `https://www.e-solat.gov.my/`: one `<optgroup label="<state name>">` per state, options `<option value='SWK12' ...>SWK12 - Siburan, Padawan, ...</option>` (single-quoted attributes). The part after ` - ` is the zone description. The dropdown has no year and can lag behind the zones the API already serves for next year; `zones` in `overrides.json` replaces a state's zones for such a year.
 
 Gotchas:
 - Malay month abbreviations in `date`: Jan, Feb, Mac, Apr, Mei, Jun, Jul, Ogos, Sep, Okt, Nov, Dis (August is four letters, verified in real data). Explicit map; never `new Date(str)`.
 - `bearing` is HTML-entity encoded → decode.
 - `status` other than `"OK!"` or `"NO_RECORD!"` → failure.
 - Be polite: sequential requests, ~1–2s delay between zones, retry with backoff (3 attempts), descriptive User-Agent with repo URL.
-- JAKIM publishes the next year around Oct–Dec. Pipeline fetches current year + next year if available; missing next year is not an error.
+- JAKIM publishes the next year around Oct–Dec. Pipeline fetches the current year and, from October (Malaysia time), next year if available; missing next year is not an error.
 
 ### Validation (fail the workflow, don't publish bad data)
 
@@ -171,11 +171,11 @@ Inputs (pinned in `pipeline/zones/sources.json`, checked by sha256, downloaded a
 
 Our files (`pipeline/zones/`, reviewed by the owner):
 - `districts.json`: every DOSM district → code, from e-solat's zone descriptions and JAKIM's zone reference (`Lampiran B.pdf` on e-solat; dated 2018, so e-solat's current descriptions win on conflict).
-- `splits.json`: zones that cut a district, as cut-outs from the district's default code. Sub-district shapes come from geoBoundaries ADM3: Hulu Perak → PRK04 Temengor/Belum (rest PRK03); Rompin → PHG02 Keratong + Bandar Muadzam Shah (rest PHG07; ADM3 has no Mukim Rompin to cut the other way); Gua Musang → KTN01 Mukim Relai (= Daerah Chiku; rest KTN02); Sarawak Suai (Subis) → SWK03, Igan (Matu) → SWK04, Maludam (Pusa) → SWK07. Island parts are picked by a point: Mersing → JHR01 Pulau Aur/Pemanggil, Rompin → PHG01 Tioman. geoBoundaries has no sub-districts for Sabah, so Kinabatangan (split SBH01/SBH02 by e-solat) is wholly SBH01.
-- `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK09) as centre + radius around JAKIM's reference coordinates (Lampiran B; Genting, Fraser, Genting Sempah and Janda Baik geocoded from OpenStreetMap), clipped to their state and cut out of the districts underneath so features never overlap. Circles of different codes must not overlap (the build checks). `clipToState: false` where the reference point falls outside DOSM's state boundary (SWK09 Patarikan lies just inside Sabah). They are approximations.
-- `overrides.json`: exceptions keyed by year. Each holds for that year only, so a lasting change goes in `districts.json` and the years before it get the override. `districts` maps districts to that year's code (`null` = not known yet); `zones` replaces all of a state's zones in e-solat's list. **Selangor 2027:** 3 zones become 9, one per district, and SGR01–SGR03 mean other areas than in 2026; see `pipeline/README.md` for where the codes come from. Don't guess codes: use `null` unless the times match an official timetable.
+- `splits.json`: zones that cut a district, as cut-outs from the district's default code. Sub-district shapes come from geoBoundaries ADM3: Hulu Perak → PRK04 Temengor/Belum (rest PRK03); Rompin → PHG02 Keratong + Bandar Muadzam Shah (rest PHG07; ADM3 has no Mukim Rompin to cut the other way); Gua Musang → KTN01 Mukim Relai (= Daerah Chiku; rest KTN02); Sarawak Ba'kelalan (Lawas) → SWK01, Merapok (Lawas) → SWK02, Long Busang (Bukit Mabong) → SWK04, Igan (Matu) → SWK08, Maludam (Pusa) → SWK11. Island parts are picked by a point: Mersing → JHR01 Pulau Aur/Pemanggil, Rompin → PHG01 Tioman, and Miri → SWK01 Bario, the district's detached inland part, about the size of the Bario sub-district. geoBoundaries has no sub-districts for Sabah, so Kinabatangan (split SBH01/SBH02 by e-solat) is wholly SBH01.
+- `special.json`: special zones (KDH07, PHG05, PHG06 Genting/Fraser, PRK07, SBH06, SWK02 Patarikan) as centre + radius around JAKIM's reference coordinates (Lampiran B; Genting, Fraser, Genting Sempah and Janda Baik geocoded from OpenStreetMap), clipped to their state and cut out of the districts underneath so features never overlap. Circles of different codes must not overlap (the build checks). `clipToState: false` where the reference point falls outside DOSM's state boundary (SWK02 Patarikan lies just inside Sabah). They are approximations.
+- `overrides.json`: exceptions keyed by year. Each holds for that year only, so a lasting change goes in `districts.json` and the years before it get the override. `districts` maps districts to that year's code (`null` = not known yet); `zones` replaces all of a state's zones in e-solat's list. Don't guess codes: use `null` unless the times match an official timetable.
 
-`build-zones.ts` per year: assign codes → `-simplify 10% keep-shapes` on the DOSM districts → apply splits and cut in special zones at full detail (simplifying after the cuts flattens the small circles into chords) → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
+`build-zones.ts` per year: assign codes → `-simplify 10% keep-shapes` on the DOSM districts → apply splits and cut in special zones at full detail (simplifying after the cuts flattens the small circles into chords; `-erase` uses `remove-slivers`, because DOSM and geoBoundaries draw the same border differently and the strips left of the district would keep its old code) → `-filter-fields name,state,jakim_code` → `precision=0.0001`. Do NOT dissolve; keep districts so remaps are data-only. Target < 1 MB; report actual size.
 
 Attribution everywhere the polygons are published or bundled (`meta.json`, `pipeline/README.md`, prefs about row): "Zone boundaries: DOSM (Open Data Licence), geoBoundaries (CC BY 4.0)".
 
