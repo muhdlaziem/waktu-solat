@@ -54,24 +54,16 @@ The workflow fails with the difference (`--force` does not skip this check). The
 4. Copy `.cache/esolat-zones.json` over `zones/esolat-zones.json` in the same commit.
 5. Run `npm run zones && npm run validate`.
 
-### Selangor 2027
+### 2027: Selangor and Sarawak
 
-From 1 January 2027 Selangor moves from 3 zones to 9, one per district, and SGR01–SGR03 mean other
-areas than in 2026. `overrides.json` names the nine zones for 2027.
+Both states changed zones on 1 January 2027 and reused codes for other areas:
 
-As of 21 December 2026 e-solat serves 2027 times for SGR01–SGR09, but its zone list still shows the
-three 2026 zones and nothing says which code is which district. The mapping comes from comparing
-those times with the nine district timetables of the Selangor Mufti's department
-(<https://www.muftiselangor.gov.my/takwim-solat/>): each code equals one district on every day of
-2027, from imsak to isyak. `reference-days.json` keeps one day of them (12 January, when any two
-districts differ), so the build fails if a code changes district.
-
-When e-solat lists the nine zones, the workflow fails with the difference. Compare its names with
-`overrides.json`, refresh the snapshot, then delete the 2027 override and `reference-days.json`'s
-rows.
-
-If e-solat has 2028 times before it lists the nine zones, the build fails because SGR04–SGR09 have
-"no 2028 data". Give 2028 the same `zones` as 2027 in `overrides.json`.
+- **Selangor:** 3 zones became 9, one per district. e-solat's times for each code equal that
+  district's 2027 timetable from the Selangor Mufti's department
+  (<https://www.muftiselangor.gov.my/takwim-solat/>) on every day.
+- **Sarawak:** 9 zones became 12; SWK08 was Kuching and is now Sibu and Mukah. The new zones are
+  SWK01 (Bario, Ba'kelalan), SWK04 (Belaga) and SWK07 (Kapit). Every other new code has the 2027
+  times of the old code for its area on every day, except Miri's, which moved by up to 2 minutes.
 
 ## Corrections (`corrections.json`)
 
