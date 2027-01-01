@@ -16,8 +16,8 @@ export function zoneArea(year: number, info: ZoneInfo): string {
  */
 export function areaChanged(seen: string, year: number, info: ZoneInfo): boolean {
     const [seenYear, seenCode, ...words] = seen.split(' ');
+    const seenDistricts = words.join(' ');
     if (seenCode !== info.code) return false;
-    if (seenYear !== String(year)) return seen !== zoneArea(Number(seenYear), info);
-    const seenDistricts = words.join(' ').split(', ');
-    return !seenDistricts.some(district => info.districts.includes(district));
+    if (seenYear !== String(year)) return seenDistricts !== info.districts.join(', ');
+    return !seenDistricts.split(', ').some(district => info.districts.includes(district));
 }

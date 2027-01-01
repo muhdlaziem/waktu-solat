@@ -8,7 +8,7 @@ import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
 import {isZoneCode} from '../shared/schema.ts';
-import type {ZoneInfo, ZoneYear} from '../shared/schema.ts';
+import type {ZoneCollection, ZoneInfo, ZoneYear} from '../shared/schema.ts';
 import {deleteCache, isCancelled, readCache, writeCache} from './cache.ts';
 import type {Logger} from './cache.ts';
 import {fetchEsolatYear} from './esolat.ts';
@@ -17,8 +17,6 @@ import {HttpError, sendJson} from './http.ts';
 const USER_AGENT = 'waktu-solat-gnome-extension (+https://github.com/muhdlaziem/waktu-solat)';
 const REQUEST_TIMEOUT_SECONDS = 30;
 const MAX_CACHE_AGE_SECONDS = 7 * 24 * 60 * 60;
-
-export type YearFileName = 'zones.json' | 'zones.geojson';
 
 /**
  * Prayer times and zone files, from a local cache refreshed weekly from the published data.
@@ -77,17 +75,21 @@ export class DataSource {
 
     /** True when the published zone list for `year` exists and leaves `zone` out. */
     async isRetired(zone: string, year: number, cancellable: Gio.Cancellable): Promise<boolean> {
-        const zones = await this.getYearFile<ZoneInfo[]>(year, 'zones.json', cancellable);
+        const zones = await this.getZoneList(year, cancellable);
         return zones !== null && !zones.some(info => info.code === zone);
     }
 
-    getYearFile<T>(
-        year: number,
-        name: YearFileName,
-        cancellable: Gio.Cancellable
-    ): Promise<T | null> {
-        return this._cached(`${year}-${name}`, cancellable, () =>
-            this._fetchYearFile<T>(year, name, cancellable)
+    getZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[] | null> {
+        return this._cached(`${year}-zones.json`, cancellable, async () => {
+            const zones = await this._fetchPublished<ZoneInfo[]>(`${year}/zones.json`, cancellable);
+            if (zones) await this._saveZoneList(year, zones, cancellable);
+            return zones;
+        });
+    }
+
+    getPolygons(year: number, cancellable: Gio.Cancellable): Promise<ZoneCollection | null> {
+        return this._cached(`${year}-zones.geojson`, cancellable, () =>
+            this._fetchYearFile<ZoneCollection>(year, 'zones.geojson', cancellable)
         );
     }
 
@@ -121,7 +123,7 @@ export class DataSource {
     }
 
     /**
-     * A published file of a year, always with the year's zone list: a zone code can move to
+     * A published file of a year, only together with the year's zone list: a zone code can move to
      * another area within a year, and each cached file has an age of its own.
      */
     async _fetchYearFile<T>(
@@ -129,19 +131,21 @@ export class DataSource {
         name: string,
         cancellable: Gio.Cancellable
     ): Promise<T | null> {
-        const zoneList = this._fetchZoneList(year, cancellable);
-        if (name === 'zones.json') return (await zoneList) as T | null;
-        const [file] = await Promise.all([
+        const [file, zones] = await Promise.all([
             this._fetchPublished<T>(`${year}/${name}`, cancellable),
-            zoneList,
+            this._fetchPublished<ZoneInfo[]>(`${year}/zones.json`, cancellable),
         ]);
+        if (!file || !zones) return null;
+        await this._saveZoneList(year, zones, cancellable);
         return file;
     }
 
-    /** Caches the published zone list. A changed list drops the year's other cached files. */
-    async _fetchZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[] | null> {
-        const zones = await this._fetchPublished<ZoneInfo[]>(`${year}/zones.json`, cancellable);
-        if (!zones) return null;
+    /** A list that differs from the cached one also drops the year's other cached files. */
+    async _saveZoneList(
+        year: number,
+        zones: ZoneInfo[],
+        cancellable: Gio.Cancellable
+    ): Promise<void> {
         const cacheName = this._cacheName(`${year}-zones.json`);
         const cached = await readCache<ZoneInfo[]>(cacheName, this._logger, cancellable);
         if (cached && JSON.stringify(cached.data) !== JSON.stringify(zones)) {
@@ -154,7 +158,6 @@ export class DataSource {
             );
         }
         await writeCache(cacheName, zones, this._logger, cancellable);
-        return zones;
     }
 
     async _fetchPublished<T>(path: string, cancellable: Gio.Cancellable): Promise<T | null> {

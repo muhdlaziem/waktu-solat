@@ -8,7 +8,7 @@ import type Gio from 'gi://Gio';
 import {indexZones, type IndexedZone} from '../shared/pip.ts';
 import type {ZoneCollection, ZoneInfo} from '../shared/schema.ts';
 import {readJsonFile} from './cache.ts';
-import type {DataSource, YearFileName} from './source.ts';
+import type {DataSource} from './source.ts';
 
 /**
  * The zone list and polygons for a year, from the data source or, failing that, the copy
@@ -24,18 +24,20 @@ export class ZoneData {
         this._bundledDir = extensionDir.get_child('data');
     }
 
-    getZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[]> {
-        return this._load<ZoneInfo[]>(year, 'zones.json', cancellable);
+    async getZoneList(year: number, cancellable: Gio.Cancellable): Promise<ZoneInfo[]> {
+        const zones = await this._source.getZoneList(year, cancellable);
+        return zones ?? this._readBundled<ZoneInfo[]>(year, 'zones.json', cancellable);
     }
 
     /** The polygons, indexed for zoneForFix. */
     async getZones(year: number, cancellable: Gio.Cancellable): Promise<IndexedZone[]> {
-        return indexZones(await this._load<ZoneCollection>(year, 'zones.geojson', cancellable));
+        const polygons =
+            (await this._source.getPolygons(year, cancellable)) ??
+            (await this._readBundled<ZoneCollection>(year, 'zones.geojson', cancellable));
+        return indexZones(polygons);
     }
 
-    async _load<T>(year: number, name: YearFileName, cancellable: Gio.Cancellable): Promise<T> {
-        const fetched = await this._source.getYearFile<T>(year, name, cancellable);
-        if (fetched !== null) return fetched;
+    _readBundled<T>(year: number, name: string, cancellable: Gio.Cancellable): Promise<T> {
         return readJsonFile<T>(this._bundledDir.get_child(`${year}`).get_child(name), cancellable);
     }
 }
