@@ -3,7 +3,7 @@
 What changed for users in each version. Prayer times and zone changes are not listed: they reach
 every version without an update.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2027-01-02)
 
 First release, for GNOME 51.
 [How to install it](https://github.com/muhdlaziem/waktu-solat#install).
