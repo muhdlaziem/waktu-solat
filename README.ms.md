@@ -43,10 +43,42 @@ Zon asal ialah Kuala Lumpur (WLY01). Klik waktu solat pada bar atas, kemudian **
 - **Automatik:** hidupkan **Kesan Zon Secara Automatik**. Perkhidmatan Lokasi juga perlu dihidupkan
   (Tetapan GNOME → Privasi & Keselamatan → Lokasi).
 
-Jika ia menyatakan bahawa lokasi hanya anggaran, GNOME tidak dapat mengesan lokasi anda dengan cukup
-tepat untuk menentukan zon. Pilih zon sendiri.
-
 Halaman **Umum** mengandungi pilihan bar atas, pemberitahuan dan bunyi.
+
+### Jika lokasi anda hanya anggaran
+
+Sambungan ini bertanya kepada perkhidmatan lokasi GNOME di mana anda berada. Perkhidmatan itu
+mengenali sesuatu tempat melalui rangkaian Wi-Fi atau menara telefon bimbit di sekelilingnya,
+menggunakan pangkalan data lokasi yang ditetapkan pada sistem anda. Jika pangkalan data itu tidak
+meliputi kawasan anda, atau sistem anda tiada pangkalan data, GNOME hanya ada anggaran kasar,
+contohnya daripada alamat IP anda. Sambungan ini mengabaikannya kerana ia mungkin menunjukkan negeri
+lain.
+
+Pilih zon sendiri. Untuk komputer yang kekal di satu tempat, itu sudah memadai.
+
+GPS terbina dalam komputer riba tidak digunakan. Mengikut lokasi anda akan menyebabkan GPS sentiasa
+hidup dan menghabiskan bateri, sedangkan Wi-Fi cukup tepat untuk menentukan zon.
+
+#### Tambah kawasan anda ke BeaconDB
+
+Banyak sistem menggunakan [BeaconDB](https://beacondb.net/), pangkalan data komuniti yang boleh
+ditambah oleh sesiapa sahaja. Ubuntu 26.10 dan Fedora 45 menggunakannya, kecuali jika tetapan itu
+telah diubah. Jika sistem anda menggunakannya dan anda ada telefon Android, anda boleh menambah
+tempat yang anda pergi:
+
+1. Pasang [NeoStumbler](https://neostumbler.malkki.xyz/) pada telefon, dan jawab ya apabila ia
+   menawarkan untuk menghantar data kepada BeaconDB.
+2. Tekan **Start** dan luangkan beberapa minit di dalam dan sekitar setiap tempat. Kemudian
+   berhenti, dan tekan **Send reports**.
+3. Tunggu beberapa minit, mulakan semula komputer, dan tekan **Kesan Sekarang**. Jika komputer tidak
+   dimulakan semula, GNOME mungkin mengulangi jawapan lama.
+
+BeaconDB memerlukan sekurang-kurangnya dua rangkaian Wi-Fi yang dikenalinya berdekatan anda, jadi
+cara ini mungkin tidak membantu jika hanya ada satu.
+
+Cara ini berkongsi tempat anda mengimbas, serta kedudukan rangkaian Wi-Fi, menara telefon bimbit dan
+peranti Bluetooth di situ, termasuk milik jiran anda. Baca dahulu
+[notis privasi BeaconDB](https://beacondb.net/privacy) (dalam bahasa Inggeris).
 
 ## Kemas kini atau buang
 
@@ -71,9 +103,9 @@ gnome-extensions uninstall waktu-solat@muhdlaziem.github.io
   e-solat.gov.my. Seperti mana-mana laman web, pelayan ini nampak alamat IP anda dan zon yang
   diminta.
 - Lokasi anda dipadankan dengan zon pada komputer anda sendiri, dan sambungan ini tidak
-  menghantarnya ke mana-mana. Untuk mencari lokasi, perkhidmatan lokasi GNOME mungkin menghantar rangkaian Wi-Fi
-  berdekatan kepada penyedia yang ditetapkan pada sistem anda. Ia digunakan hanya apabila anda
-  menghidupkan pengesanan atau menekan **Kesan Sekarang**.
+  menghantarnya ke mana-mana. Untuk mencari lokasi, perkhidmatan lokasi GNOME mungkin menghantar
+  rangkaian Wi-Fi berdekatan kepada penyedia yang ditetapkan pada sistem anda, seperti BeaconDB. Ia
+  digunakan hanya apabila anda menghidupkan pengesanan atau menekan **Kesan Sekarang**.
 
 ## Masalah
 
