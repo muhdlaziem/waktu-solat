@@ -51,36 +51,35 @@ The **General** page has the top bar, notification and sound options.
 
 ### If your location is only approximate
 
-The extension asks GNOME's location service where you are. That service recognises a place by the
-Wi-Fi networks or mobile towers around it, using whichever location database your system is set to
-use. If the database does not cover your area, or your system has none, GNOME has only a rough
-guess, such as from your IP address. The extension ignores it, because it can point to another
-state.
+Turn off **Detect Zone Automatically** and choose your zone by hand. If your computer stays within
+one zone, that is all you need.
 
-Choose your zone by hand instead. For a computer that stays in one place, that is all you need.
+The extension asks GNOME's location service to find you by the Wi-Fi networks or mobile towers
+around you. The service looks them up in the location database your system is set to use. If that
+database does not cover your area, or your system has none, GNOME has only a rough guess, such as
+from your IP address. The extension ignores it, because it can point to another state.
 
-A laptop's built-in GPS is not used. Following your location would keep it switched on and drain the
-battery, and Wi-Fi is precise enough to tell the zone.
+The extension does not use a laptop's built-in GPS. Following your location would keep it switched
+on and drain the battery, and Wi-Fi is precise enough to tell the zone.
 
-#### Add your area to BeaconDB
+### Add your area to BeaconDB
 
 Many systems use [BeaconDB](https://beacondb.net/), a community database that anyone can add to.
-Ubuntu 26.10 and Fedora 45 do, unless the setting was changed. If yours does and you have an Android
-phone, you can add the places you go:
+Ubuntu 26.10 and Fedora 45 use it unless the setting was changed. If your system uses it and you
+have an Android phone, you can add the places you go.
 
-1. Install [NeoStumbler](https://neostumbler.malkki.xyz/) on the phone, and answer yes when it
-   offers to send data to BeaconDB.
-2. Press **Start** and spend a few minutes in and around each place. Then stop, and press
-   **Send reports**.
-3. Wait a few minutes, restart the computer, and press **Detect Now**. Without the restart, GNOME
-   may repeat its old answer.
-
-BeaconDB needs at least two Wi-Fi networks it knows near you, so this may not help where there is
-only one.
-
-This shares where you scanned, and the position of the Wi-Fi networks, mobile towers and Bluetooth
+This shares where you scan, and the position of the Wi-Fi networks, mobile towers and Bluetooth
 beacons there, your neighbours' included. Read
 [BeaconDB's privacy notice](https://beacondb.net/privacy) first.
+
+BeaconDB needs at least two Wi-Fi networks near you, so this may not help where there is only one.
+
+1. Install [NeoStumbler](https://neostumbler.malkki.xyz/) on the phone, and press **Yes** when it
+   asks about sending data to BeaconDB.
+2. Press **Start scanning** and spend a few minutes in and around each place. Then press
+   **Stop scanning**, and **Send reports**.
+3. Wait at least 10 minutes, then restart the computer. Otherwise GNOME may repeat its old answer.
+4. Turn on **Detect Zone Automatically** again.
 
 ## Update or remove
 
@@ -103,9 +102,9 @@ gnome-extensions uninstall waktu-solat@muhdlaziem.github.io
   every week. If it can't, and has no saved copy, it asks e-solat.gov.my directly. Like any website,
   these servers see your IP address and the zone you ask for.
 - Your location is matched to a zone on your computer, and the extension sends it nowhere. To find
-  it, GNOME's location service may send the Wi-Fi networks near you to the provider your system is
-  set to use, such as BeaconDB. It is used only when you turn on detection or press
-  **Detect Now**.
+  it, GNOME's location service may send the Wi-Fi networks or mobile towers near you to the location
+  database your system is set to use, such as BeaconDB. It is used only when you turn on detection
+  or press **Detect Now**.
 
 ## Problems
 
