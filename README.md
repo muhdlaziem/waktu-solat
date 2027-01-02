@@ -45,12 +45,41 @@ It starts with Kuala Lumpur (WLY01). Click the prayer time in the top bar, then 
 - **Automatically:** turn on **Detect Zone Automatically**. Location Services must be on too
   (GNOME Settings → Privacy & Security → Location).
 
-If it says your location is only approximate, GNOME could not find you precisely enough to tell
-the zone. Choose it by hand.
-
 The **General** page has the top bar, notification and sound options.
 
 <img src="docs/screenshots/general.png" width="560" alt="The General page of the settings, with prayer, top bar, notification and data options">
+
+### If your location is only approximate
+
+Turn off **Detect Zone Automatically** and choose your zone by hand. If your computer stays within
+one zone, that is all you need.
+
+The extension asks GNOME's location service to find you by the Wi-Fi networks or mobile towers
+around you. The service looks them up in the location database your system is set to use. If that
+database does not cover your area, or your system has none, GNOME has only a rough guess, such as
+from your IP address. The extension ignores it, because it can point to another state.
+
+The extension does not use a laptop's built-in GPS. Following your location would keep it switched
+on and drain the battery, and Wi-Fi is precise enough to tell the zone.
+
+### Add your area to BeaconDB
+
+Many systems use [BeaconDB](https://beacondb.net/), a community database that anyone can add to.
+Ubuntu 26.10 and Fedora 45 use it unless the setting was changed. If your system uses it and you
+have an Android phone, you can add the places you go.
+
+This shares where you scan, and the position of the Wi-Fi networks, mobile towers and Bluetooth
+beacons there, your neighbours' included. Read
+[BeaconDB's privacy notice](https://beacondb.net/privacy) first.
+
+BeaconDB needs at least two Wi-Fi networks near you, so this may not help where there is only one.
+
+1. Install [NeoStumbler](https://neostumbler.malkki.xyz/) on the phone, and press **Yes** when it
+   asks about sending data to BeaconDB.
+2. Press **Start scanning** and spend a few minutes in and around each place. Then press
+   **Stop scanning**, and **Send reports**.
+3. Wait at least 10 minutes, then restart the computer. Otherwise GNOME may repeat its old answer.
+4. Turn on **Detect Zone Automatically** again.
 
 ## Update or remove
 
@@ -73,8 +102,9 @@ gnome-extensions uninstall waktu-solat@muhdlaziem.github.io
   every week. If it can't, and has no saved copy, it asks e-solat.gov.my directly. Like any website,
   these servers see your IP address and the zone you ask for.
 - Your location is matched to a zone on your computer, and the extension sends it nowhere. To find
-  it, GNOME's location service may send the Wi-Fi networks near you to the provider your system is
-  set to use. It is used only when you turn on detection or press **Detect Now**.
+  it, GNOME's location service may send the Wi-Fi networks or mobile towers near you to the location
+  database your system is set to use, such as BeaconDB. It is used only when you turn on detection
+  or press **Detect Now**.
 
 ## Problems
 
